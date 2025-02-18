@@ -1,0 +1,23 @@
+#ifndef SEG_H
+#define SEG_H
+
+#include <stdlib.h>
+#include <stdio.h>
+#include "hash.h"
+
+/* represente un bloc de memoire (libre ou alloue) */
+typedef struct segment {
+    int start; // Position de debut (adresse) du segment dans la memoire
+    int size; // Taille du segment en unites de memoire
+    struct segment * next ; // Pointeur vers le segment suivant dans la liste chainee
+} Segment;
+
+/* represente l'etat global du gestionnaire de memoire */
+typedef struct memoryHandler {
+    void ** memory; // Tableau de pointeurs vers la memoire allouee
+    int total_size; // Taille totale de la memoire geree
+    Segment * free_list; // Liste chainee des segments de memoire libres
+    HashMap * allocated; // Table de hachage (nom, segment)
+} MemoryHandler;
+
+#endif
