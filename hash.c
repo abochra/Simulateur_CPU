@@ -63,8 +63,15 @@ int* hashmap_insert(HashMap *map, const char *key, void *value) {
 
 void *hashmap_get(HashMap *map, const char *key){
     /*Récupère un élément à partir de sa clé*/
+    if (map == NULL || key == NULL) return NULL;
     HashEntry *tab = map->table;
     int taille = map->size;
+    int index=simple_hash(key);
+    int debut_du_parcours=index;
+    while (tab[index].key != NULL){
+        if (strcmp(tab[index]))
+
+    }
     for (int i=0; i < taille; i++){
         if (strcmp(tab[i].key, key) == 0){
             return tab[i].value;
