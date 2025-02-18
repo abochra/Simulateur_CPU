@@ -13,7 +13,7 @@ unsigned long simple_hash(const char *str) {
     for (int i = 0; i < len(str); i++) {
         nb += str[i];
     }
-    return nb;
+    return nb % TABLE_SIZE;
 }
 
 HashMap *hashmap_create(){
