@@ -27,8 +27,21 @@ HashMap *hashmap_create(){
     return nv_hash;
 }
 
+int hashmap_remove(HashMap *map, const char *key){
+    HashEntry *tab = map->table;
+    int taille = map->size;
+    for (int i=0; i < taille; i++){
+        if (strcmp(tab[i].key, key) == 0){
+            free(tab[i]);
+            tab[i] = TOMBSTONE;
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int* hashmap_insert(HashMap *map, const char *key, void *value) {
     /* Insere un element dans la table de hashage */
 
 }
+
