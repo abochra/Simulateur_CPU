@@ -21,8 +21,8 @@ HashMap *hashmap_create(){
     nv_hash->size = TABLE_SIZE;
     nv_hash->table = (HashEntry *)malloc(nv_hash->size*sizeof(HashEntry));
     for (int i=0; i < nv_hash->size; i++){
-        (nv_hash->table[i])->key = NULL;
-        (nv_hash->table[i])->value = NULL;
+        (nv_hash->table[i]).key = NULL;
+        (nv_hash->table[i]).value = NULL;
     }
     return nv_hash;
 }
