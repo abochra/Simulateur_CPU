@@ -28,13 +28,23 @@ HashMap *hashmap_create(){
 }
 
 int hashmap_remove(HashMap *map, const char *key){
+    if (map == NULL){ 
+        return 0;
+    }
     HashEntry *tab = map->table;
     int taille = map->size;
-    for (int i=0; i < taille; i++){
-        if (strcmp(tab[i].key, key) == 0){
-            free(tab[i]);
-            tab[i] = TOMBSTONE;
-            return 1;
+    unsigned long index = simple_hash(key);
+    if (strcmp(tab[index].key, key) == 0){
+        free(tab[index]);
+        tab[index] = TOMBSTONE;
+        return 1;
+    }else{
+        for (int i= index; i < taille; i++){
+            if (strcmp(tab[i].key, key) == 0){
+                free(tab[i]);
+                tab[i] = TOMBSTONE;
+                return 1;
+            }
         }
     }
     return 0;
