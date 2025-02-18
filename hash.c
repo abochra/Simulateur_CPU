@@ -7,12 +7,14 @@
 #define TABLE_SIZE 128
 
 unsigned long simple_hash(const char *str) {
-    /*convertie une chaı̂ne de caractères en un indice dans la table de hachage
+    /* Convertie une chaı̂ne de caractères en un indice dans la table de hachage
     */
     unsigned long nb = 0;
+
     for (int i = 0; i < strlen(str); i++) {
         nb += str[i];
     }
+
     return nb % TABLE_SIZE;
 }
 
@@ -32,12 +34,14 @@ TOMBSTONE : clé a été supprimée de cet emplacement, mais d'autres clés
 peuvent encore être présentes plus loin dans la chaîne de probing */
 
 int* hashmap_insert(HashMap *map, const char *key, void *value) {
-    /* insérer une nouvelle paire clé/valeur dans une table de hachage
+    /* Insérer une nouvelle paire clé/valeur dans une table de hachage
     ou met à jour la valeur associée à une clé deja là 
     retourne 1 si succes et 0 sinon (pleine)
     */
+    if (map == NULL) return 0;  // Err : map NULL
     unsigned long ind = simple_hash(key); // indice pour placer la paire clé-valeur dans la table de hachage
     int deb = ind; // indice de commencement (pour ne pas revenir aux indices deja vu)
+
     while (map->table[ind].key != NULL && map->table[ind].key != TOMBSTONE) {
         // recherche position libre ou TOMBSTONE
         if (strcmp(map->table[ind].key, key) == 0) {
@@ -45,15 +49,22 @@ int* hashmap_insert(HashMap *map, const char *key, void *value) {
             return 1;
         }
         ind = (ind + 1) % TABLE_SIZE;
-        if (ind == deb) return 1; // la table est pleine
+        if (ind == deb) return 0; // la table est pleine : on a vu ts les indices
     }
+
+    // nouvelle entree dans la table de hashg
     map->table[ind].key = strdup(key);
     map->table[ind].value = value;
     map->size ++;
+
     return 1;
 }
 
-void *hashmap_get(HashMap *map, const char *key) {}
+void *hashmap_get(HashMap *map, const char *key) {
+    /* Recupere un elemnt a partir de sa cle
+    */
+   
+}
 
 int hashmap_remove(HashMap *map, const char *key){
     if (map == NULL){ 
