@@ -71,20 +71,16 @@ int hashmap_insert(HashMap *map, const char *key, void *value) {
 
 void *hashmap_get(HashMap *map, const char *key){
     /*Récupère un élément à partir de sa clé*/
-    if (map == NULL) return NULL; // Err : map NULL
-    unsigned long ind = simple_hash(key);
-    unsigned long deb = ind;
+    if (map == NULL || key == NULL) return NULL; // Erreur : map NULL ou key NULL
     HashEntry *tab = map->table;
+    int index=simple_hash(key);
+    int debut_du_parcours=index;  //on crée une variable qui va contenir le debut du parcours (on fait un parcours entier de la table de hachage seulement)
 
-    // Parcourir la table pour trouver la cle
-    while (tab[ind].key != NULL) {
-        if (tab[ind].key != TOMBSTONE && strcmp(tab[ind].key, key) == 0) {
-            return tab[ind].value;  // trouve ! retourne la valeur
+    while (tab[index].key != NULL && tab[index].key != TOMBSTONE && index != debut_du_parcours){
+        if (strcmp(tab[index].key, key) == 0){  //Nos clés correspondent
+            return tab[index].value;
         }
-        ind = (ind + 1) % TABLE_SIZE;
-        if (ind == deb) {
-            return NULL;  // On a parcouru toute la table (plein): on sort
-        }
+        index = (index + 1) % TABLE_SIZE; //on incrémente notre index et si jamais notre index dépasse notre taille de tableau, on revient au début
     }
 
     return NULL;  // Cle non trouvee
