@@ -1,8 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#define TOMBSTONE (( void *) -1)
-#define TABLE SIZE = 128
+
 
 typedef struct hashentry {
     char * key;
@@ -16,4 +15,6 @@ typedef struct hashmap {
 
 unsigned long simple_hash(const char *str);
 
-HashMap *hashmap_create();
+HashMap* hashmap_create();
+
+int* hashmap_insert(HashMap *map, const char *key, void *value);

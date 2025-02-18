@@ -3,6 +3,9 @@
 #include <string.h>
 #include "hash.h"
 
+#define TOMBSTONE (( void *) -1)
+#define TABLE_SIZE 128
+
 unsigned long simple_hash(const char *str) {
     /*convertie une chaı̂ne de caractères en un indice dans la table de hachage
     */
@@ -18,7 +21,13 @@ HashMap *hashmap_create(){
     nv_hash->size = TABLE_SIZE;
     nv_hash->table = (HashEntry *)malloc(nv_hash->size*sizeof(HashEntry));
     for (int i=0; i < nv_hash->size; i++){
-        nv_hash->table[i]=NULL;
+        nv_hash->table[i] = NULL;
     }
     return nv_hash;
+}
+
+
+int* hashmap_insert(HashMap *map, const char *key, void *value) {
+    /* Insere un element dans la table de hashage */
+
 }
