@@ -83,7 +83,7 @@ void *hashmap_get(HashMap *map, const char *key){
         }
         ind = (ind + 1) % TABLE_SIZE;
         if (ind == deb) {
-            break;  // On a parcouru toute la table (plein): on sort
+            return NULL;  // On a parcouru toute la table (plein): on sort
         }
     }
 
