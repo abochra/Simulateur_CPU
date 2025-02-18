@@ -15,3 +15,5 @@ typedef struct hashmap {
 } HashMap;
 
 unsigned long simple_hash(const char *str);
+
+HashMap *hashmap_create();
