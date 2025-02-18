@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include "hash.h"
 
 unsigned long simple_hash(const char *str) {
     /*convertie une chaı̂ne de caractères en un indice dans la table de hachage
@@ -12,3 +13,12 @@ unsigned long simple_hash(const char *str) {
     return nb;
 }
 
+HashMap *hashmap_create(){
+    HashMap *nv_hash = (HashMap *)malloc(sizeof(HashMap));
+    nv_hash->size = TABLE_SIZE;
+    nv_hash->table = (HashEntry *)malloc(nv_hash->size*sizeof(HashEntry));
+    for (int i=0; i < nv_hash->size; i++){
+        nv_hash->table[i]=NULL;
+    }
+    return nv_hash;
+}
