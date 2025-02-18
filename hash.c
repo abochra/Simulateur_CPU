@@ -45,3 +45,12 @@ int* hashmap_insert(HashMap *map, const char *key, void *value) {
 
 }
 
+void hashmap_destroy(HashMap *map){
+    HashEntry *tab = map->table;
+    int taille = map->size;
+    for (int i=0; i < taille; i++){
+        free(tab[i].key);
+    }
+    free(tab);
+    free(map);
+}
