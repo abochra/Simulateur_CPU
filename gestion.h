@@ -20,4 +20,6 @@ typedef struct memoryHandler {
     HashMap * allocated; // Table de hachage (nom, segment)
 } MemoryHandler;
 
+MemoryHandler *memory_init(int size);
+
 #endif
