@@ -71,9 +71,7 @@ int hashmap_insert(HashMap *map, const char *key, void *value) {
 
 void *hashmap_get(HashMap *map, const char *key){
     /*Récupère un élément à partir de sa clé*/
-    if (map == NULL) return NULL; // Err : map NULL
-    unsigned long ind = simple_hash(key);
-    unsigned long deb = ind;
+    if (map == NULL || key == NULL) return NULL; // Erreur : map NULL ou key NULL
     HashEntry *tab = map->table;
     int index=simple_hash(key);
     int debut_du_parcours=index;  //on crée une variable qui va contenir le debut du parcours (on fait un parcours entier de la table de hachage seulement)
