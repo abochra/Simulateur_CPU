@@ -5,11 +5,13 @@
 #define TABLE SIZE = 128
 
 typedef struct hashentry {
-    char * key ;
-    void * value ;
-} HashEntry ;
+    char * key;
+    void * value;
+} HashEntry;
 
 typedef struct hashmap {
-    int size ;
-    HashEntry * table ;
-} HashMap ;
+    int size;
+    HashEntry * table;
+} HashMap;
+
+unsigned long simple_hash(const char *str);
