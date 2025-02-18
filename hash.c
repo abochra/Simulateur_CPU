@@ -8,6 +8,8 @@
 
 unsigned long simple_hash(const char *str) {
     /* Convertie une chaı̂ne de caractères en un indice dans la table de hachage
+    répartie les paires clé-valeur de manière uniforme dans la table
+    (minimiser risques de collisions)
     */
     unsigned long nb = 0;
 
@@ -21,12 +23,18 @@ unsigned long simple_hash(const char *str) {
 HashMap *hashmap_create(){
     /*Initialise un hashmap*/
     HashMap *nv_hash = (HashMap *)malloc(sizeof(HashMap));
+    if (nv_hash == NULL) {
+        printf("Erreur allocation"); return NULL;
+    }
+
     nv_hash->size = TABLE_SIZE;
     nv_hash->table = (HashEntry *)malloc(nv_hash->size*sizeof(HashEntry));
+
     for (int i=0; i < nv_hash->size; i++){  //On initialise chaque case du tableau à NULL
         (nv_hash->table[i]).key = NULL;
         (nv_hash->table[i]).value = NULL;
     }
+
     return nv_hash;
 }
 
@@ -34,7 +42,7 @@ HashMap *hashmap_create(){
 TOMBSTONE : clé a été supprimée de cet emplacement, mais d'autres clés 
 peuvent encore être présentes plus loin dans la chaîne de probing */
 
-int* hashmap_insert(HashMap *map, const char *key, void *value) {
+int hashmap_insert(HashMap *map, const char *key, void *value) {
     /* Insérer une nouvelle paire clé/valeur dans une table de hachage
     ou met à jour la valeur associée à une clé deja là 
     retourne 1 si succes et 0 sinon (pleine)
@@ -63,15 +71,25 @@ int* hashmap_insert(HashMap *map, const char *key, void *value) {
 
 void *hashmap_get(HashMap *map, const char *key){
     /*Récupère un élément à partir de sa clé*/
+    if (map == NULL) return NULL; // Err : map NULL
+    unsigned long ind = simple_hash(key);
+    unsigned long deb = ind;
     HashEntry *tab = map->table;
-    int taille = map->size;
-    for (int i=0; i < taille; i++){
-        if (strcmp(tab[i].key, key) == 0){
-            return tab[i].value;
+
+    // Parcourir la table pour trouver la cle
+    while (tab[ind].key != NULL) {
+        if (tab[ind].key != TOMBSTONE && strcmp(tab[ind].key, key) == 0) {
+            return tab[ind].value;  // trouve ! retourne la valeur
+        }
+        ind = (ind + 1) % TABLE_SIZE;
+        if (ind == deb) {
+            break;  // On a parcouru toute la table (plein): on sort
         }
     }
-    return NULL;
+
+    return NULL;  // Cle non trouvee
 }
+
 
 int hashmap_remove(HashMap *map, const char *key){
     /*On supprime l'élément de clé key et on le remplace par TOMBSTONE (équivalent à NULL)*/
