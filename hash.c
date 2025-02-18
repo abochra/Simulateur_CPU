@@ -19,10 +19,11 @@ unsigned long simple_hash(const char *str) {
 }
 
 HashMap *hashmap_create(){
+    /*Initialise un hashmap*/
     HashMap *nv_hash = (HashMap *)malloc(sizeof(HashMap));
     nv_hash->size = TABLE_SIZE;
     nv_hash->table = (HashEntry *)malloc(nv_hash->size*sizeof(HashEntry));
-    for (int i=0; i < nv_hash->size; i++){
+    for (int i=0; i < nv_hash->size; i++){  //On initialise chaque case du tableau à NULL
         (nv_hash->table[i]).key = NULL;
         (nv_hash->table[i]).value = NULL;
     }
@@ -60,13 +61,20 @@ int* hashmap_insert(HashMap *map, const char *key, void *value) {
     return 1;
 }
 
-void *hashmap_get(HashMap *map, const char *key) {
-    /* Recupere un elemnt a partir de sa cle
-    */
-   
+void *hashmap_get(HashMap *map, const char *key){
+    /*Récupère un élément à partir de sa clé*/
+    HashEntry *tab = map->table;
+    int taille = map->size;
+    for (int i=0; i < taille; i++){
+        if (strcmp(tab[i].key, key) == 0){
+            return tab[i].value;
+        }
+    }
+    return NULL;
 }
 
 int hashmap_remove(HashMap *map, const char *key){
+    /*On supprime l'élément de clé key et on le remplace par TOMBSTONE (équivalent à NULL)*/
     if (map == NULL){ 
         return 0;
     }
