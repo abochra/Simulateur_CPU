@@ -26,10 +26,11 @@ HashMap *hashmap_create(){
     if (nv_hash == NULL) {
         printf("Erreur allocation"); return NULL;
     }
-
     nv_hash->size = TABLE_SIZE;
     nv_hash->table = (HashEntry *)malloc(nv_hash->size * sizeof(HashEntry));
-
+    if (nv_hash->table == NULL) {
+        printf("Erreur allocation"); free(nv_hash); return NULL;
+    }
     for (int i = 0; i < nv_hash->size; i++){  // On initialise chaque case du tableau a NULL
         (nv_hash->table[i]).key = NULL;
         (nv_hash->table[i]).value = NULL;
@@ -123,7 +124,7 @@ void hashmap_destroy(HashMap *map){
             free(tab[i].key); // libere la cle 
         }
     }
-    
+
     // en faisant free(tab[i].key); on ne s'assure pas si il est NULL ou TOMBSTONE (erreur seg)
     free(tab);
     free(map);

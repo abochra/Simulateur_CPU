@@ -22,4 +22,6 @@ typedef struct memoryHandler {
 
 MemoryHandler *memory_init(int size);
 
+Segment* find_free_segment(MemoryHandler* handler, int start, int size, Segment** prev);
+
 #endif

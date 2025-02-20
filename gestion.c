@@ -16,7 +16,7 @@ MemoryHandler *memory_init(int size) {
     seg->start = 0; 
     seg->size = size;
     seg->next = NULL;
-    // Initialiser le gestionnaire de mémoire
+    // Initialiser le gestionnaire de memoire
     memo->memory = NULL; 
     memo->total_size = size;
     memo->free_list = seg;
