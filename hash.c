@@ -47,7 +47,7 @@ int hashmap_insert(HashMap *map, const char *key, void *value) {
     ou met a jour la valeur associee a une cle deja la 
     retourne 1 si succes et 0 sinon (pleine)
     */
-    if (map == NULL) return 0;  // Err : map NULL
+    if (map == NULL || key == NULL) return 0;  // Err : map ou cle  NULL
     unsigned long ind = simple_hash(key); // indice pour placer la paire cle-valeur dans la table de hachage
     int deb = ind; // indice de commencement (pour ne pas revenir aux indices deja vus)
 
@@ -65,7 +65,6 @@ int hashmap_insert(HashMap *map, const char *key, void *value) {
     map->table[ind].key = strdup(key);
     map->table[ind].value = value;
     map->size++;
-
     return 1;
 }
 
@@ -89,34 +88,43 @@ void *hashmap_get(HashMap *map, const char *key){
 
 int hashmap_remove(HashMap *map, const char *key){
     /*On supprime l'element de cle key et on le remplace par TOMBSTONE (equivalent a NULL)*/
-    if (map == NULL){ 
+    if (map == NULL || key == NULL){ // Erreur : map NULL ou key NULL
         return 0;
     }
     HashEntry *tab = map->table;
-    int taille = map->size; //
     unsigned long index = simple_hash(key);
-    if (tab[index].key != NULL && strcmp(tab[index].key, key) == 0){ 
-        free(tab[index].key); // on lib la cle 
-        tab[index].key = TOMBSTONE; // indique que c suppr 
-        return 1; // ok
-    }else{
-        for (int i = index; i < taille; i++){
-            if (strcmp(tab[i].key, key) == 0){
-                free(tab[i].key); // on lib la cle 
-                tab[i].key = TOMBSTONE;
-                return 1;
-            }
+    int deb = index; // debut du parcours 
+
+    while (tab[index].key != NULL){ 
+        if (tab[index].key != TOMBSTONE && strcmp(tab[index].key, key) == 0){ 
+            free(tab[index].key); // on lib la cle 
+            //free(tab[index].value); // on libere aussi la valeur ? 
+            tab[index].key = TOMBSTONE; // indique que c suppr 
+            tab[index].value = NULL;
+            return 1; // ok
         }
+        index = (index + 1) % TABLE_SIZE;
+        if (index == deb) break; // on a ft un tour complet on s'arrete
     }
     return 0;
 }
 
 void hashmap_destroy(HashMap *map){
+    /* liberer toute la memoire allouee a la table de hachage.*/
+    if (map == NULL) return; // err : si map NULL
     HashEntry *tab = map->table;
-    int taille = map->size;
-    for (int i = 0; i < taille; i++){
-        free(tab[i].key);
+    if (tab == NULL) { // err : si tab NULL
+        free(tab);
+        return;
     }
+
+    for (int i = 0; i < TABLE_SIZE; i++) {
+        if (tab[i].key != NULL && tab[i].key != TOMBSTONE) {
+            free(tab[i].key); // libere la cle 
+        }
+    }
+    
+    // en faisant free(tab[i].key); on ne s'assure pas si il est NULL ou TOMBSTONE (erreur seg)
     free(tab);
     free(map);
 }
