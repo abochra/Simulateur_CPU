@@ -26,5 +26,7 @@ int main() {
     // destruction
     hashmap_destroy(map); printf("Table detruite.\n");
 
+    // valgrind : ok 
+    
     return 0;
 }
