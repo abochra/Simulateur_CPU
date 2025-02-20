@@ -3,7 +3,7 @@
 #include <string.h>
 #include "hash.h"
 
-#define TOMBSTONE (( void *) -1)
+#define TOMBSTONE (( void *) - 1)
 #define TABLE_SIZE 128
 
 unsigned long simple_hash(const char *str) {
@@ -30,7 +30,7 @@ HashMap *hashmap_create(){
     nv_hash->size = TABLE_SIZE;
     nv_hash->table = (HashEntry *)malloc(nv_hash->size * sizeof(HashEntry));
 
-    for (int i = 0; i < nv_hash->size; i++){  //On initialise chaque case du tableau a NULL
+    for (int i = 0; i < nv_hash->size; i++){  // On initialise chaque case du tableau a NULL
         (nv_hash->table[i]).key = NULL;
         (nv_hash->table[i]).value = NULL;
     }
@@ -76,11 +76,12 @@ void *hashmap_get(HashMap *map, const char *key){
     int index = simple_hash(key);
     int debut_du_parcours = index;  //on cree une variable qui va contenir le debut du parcours (on fait un parcours entier de la table de hachage seulement)
 
-    while (tab[index].key != NULL && tab[index].key != TOMBSTONE && index != debut_du_parcours){
-        if (strcmp(tab[index].key, key) == 0){  //Nos cles correspondent
-            return tab[index].value;
+    while (tab[index].key != NULL){
+        if (tab[index].key != TOMBSTONE && strcmp(tab[index].key, key) == 0){  //Nos cles correspondent
+            return tab[index].value; // ok trouve
         }
-        index = (index + 1) % TABLE_SIZE; //on incremente notre index et si jamais notre index depasse notre taille de tableau, on revient au debut
+        index = (index + 1) % TABLE_SIZE; 
+        if (index == debut_du_parcours) break; // on a ft un tour complet on s'arrete
     }
 
     return NULL;  // Cle non trouvee
@@ -92,17 +93,17 @@ int hashmap_remove(HashMap *map, const char *key){
         return 0;
     }
     HashEntry *tab = map->table;
-    int taille = map->size;
+    int taille = map->size; //
     unsigned long index = simple_hash(key);
-    if (strcmp(tab[index].key, key) == 0){
-        free(tab[index]);
-        tab[index] = TOMBSTONE;
-        return 1;
+    if (tab[index].key != NULL && strcmp(tab[index].key, key) == 0){ 
+        free(tab[index].key); // on lib la cle 
+        tab[index].key = TOMBSTONE; // indique que c suppr 
+        return 1; // ok
     }else{
         for (int i = index; i < taille; i++){
             if (strcmp(tab[i].key, key) == 0){
-                free(tab[i]);
-                tab[i] = TOMBSTONE;
+                free(tab[i].key); // on lib la cle 
+                tab[i].key = TOMBSTONE;
                 return 1;
             }
         }
