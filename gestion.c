@@ -7,11 +7,14 @@ MemoryHandler *memory_init(int size) {
     /* Initialise le gestionnaire de memoire avec une taille size */
     MemoryHandler* memo = (MemoryHandler*)malloc(sizeof(MemoryHandler));
     if (memo == NULL) {
-        printf("Erreur alloc"); return NULL;
+        printf("Erreur allocation"); 
+        return NULL;
     }
     Segment* seg = (Segment*)malloc(sizeof(Segment));
     if (seg == NULL) {
-        printf("Erreur alloc"); free(memo); return NULL;
+        printf("Erreur allocation"); 
+        free(memo); 
+        return NULL;
     }
     seg->start = 0; 
     seg->size = size;
@@ -70,7 +73,38 @@ int create_segment(MemoryHandler *handler, const char *name, int start, int size
 
     int fin = start + size; //indice pour le remplacement du deuxieme segment libre dans free_list
 
-    //fonction en cours d'ecriture...
+    if (segfree->start == start){ //Si on a alloue de la memoire pour notre segment qu'on ajoute des le debut d'un espace libre disponible dans free_list alors il faut decaler le debut de notre espace memoire libre
+        segfree->start = fin; //notre nouvel emplacement libre commence a la fin de celui qu'on vient d'allouer
+        segfree->size -= size;  //on enleve la taille du segment qu'on vient d'allouer dans le reste d'espace memoire disponible
+        if (segfree->size == 0){ //Si on a plus d'espace memoire disponible, on le libere
+            if (prec){ 
+                prec->next = segfree->next;
+            }else{ 
+                handler->free_list = segfree->next;
+            }
+            free(segfree);
+        }
+    }else{ //Sinon, on cree deux segments libres, un avant et un apres le segment pris
+        Segment *nouveau_avant = (Segment *)malloc(sizeof(Segment));
+        nouveau_avant->start = segfree->start; //on commence ou l'espace memoire disponible commencait
+        nouveau_avant->size = start - segfree->start; //sa taille correspond a l'espace qui est entre le debut de l'espace memoire dispo et le debut du nouveau segment insere
+        nouveau_avant->next = NULL; //rien ne suit puisque la suite a ete alloue par le nouveau segment insere
+
+        Segment *nouveau_apres = (Segment *)malloc(sizeof(Segment));
+        nouveau_apres->start = fin;   //On cree le deuxieme segment libre qui va commencer a la fin de celui qu'on insere
+        nouveau_apres->size = (segfree->start + segfree->size) - fin; //Sa taille sera la taille initial de segfree moins la taille du segment insere 
+        nouveau_apres->next = segfree->next;
+
+        //On place ces deux segments libres dans la liste free_list
+        if (prec){
+            prec->next = nouveau_avant;
+        }else{
+            handler->free_list = nouveau_avant;
+        }
+        nouveau_avant->next = nouveau_apres;
+
+        free(segfree);
+    }
 
     return 1;
 }
@@ -102,7 +136,20 @@ int remove_segment(MemoryHandler *handler, const char *name){
         prec->next = seg_a_liberer;
     }
 
+    //Si on a un espace libre avant l'espace du segment libere
+    if (prec != NULL && (prec->start + prec->size) == seg_a_liberer->start){
+        prec->size += seg_a_liberer->size; //on ajoute a la taille de l'espace precedant le segment a liberer la taille de celui-ci puisque il va etre retirer
+        prec->next = seg_a_liberer->next;  
+        free(seg_a_liberer);               //on libere l'espace utilise par le segment qu'on doit libere
+        seg_a_liberer = prec;              
+    }
 
-    //fonction en cours d'ecriture
+    //Si on a un espace libre apres l'espace du segment libere
+    if (courant != NULL && (seg_a_liberer->start + seg_a_liberer->size) == courant->start){
+        seg_a_liberer->size += courant->size;  //on ajoute a la taille de l'espace a liberer la taille de l'espace qui le suit
+        seg_a_liberer->next = courant->next;   
+        free(courant);                         //on libere l'espace libre individuel courant puisqu'on l'a ajoute au segment a liberer
+    }
+
     return 1;
 }
