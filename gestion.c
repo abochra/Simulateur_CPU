@@ -41,9 +41,9 @@ Segment* find_free_segment(MemoryHandler* handler, int start, int size, Segment*
         int end = cour->start + cour->size; 
         if (cour->start <= start && end >= start + size) {
             return cour; // segment trouve pouvant contenir le segment a allouer 
+        }
         *prev = cour; // maj du pointeur prec 
         cour = cour->next;
-        }
     }
 
     return NULL; // aucun trouve 
@@ -61,11 +61,15 @@ int create_segment(MemoryHandler *handler, const char *name, int start, int size
         return 0;
     }
     Segment *new_seg = (Segment *)malloc(sizeof(Segment)); //sinon, on crée un nouveau segment
+    if (new_seg == NULL){
+        printf("Erreur d'allocation du nouveau segment\n");
+        return 0;   //Erreur d'allocation
+    }
     new_seg->size = size;
     new_seg->start = start;
     new_seg->next = NULL;
 
-    int ajout_allocated = hashmap_insert(handler->allocated, name, segfree);  //On ajoute le nouveau segment crée dans la table de hachage allocated du handler
+    int ajout_allocated = hashmap_insert(handler->allocated, name, new_seg);  //On ajoute le nouveau segment crée dans la table de hachage allocated du handler
     if (ajout_allocated == 0){ //Si l'ajout échoue
         free(new_seg);
         return 0;
@@ -86,11 +90,20 @@ int create_segment(MemoryHandler *handler, const char *name, int start, int size
         }
     }else{ //Sinon, on crée deux segments libres, un avant et un après le segment pris
         Segment *nouveau_avant = (Segment *)malloc(sizeof(Segment));
+        if (nouveau_avant == NULL){
+            free(new_seg);
+            return 0;
+        }
         nouveau_avant->start = segfree->start; //on commence où l'espace memoire disponible commençait
         nouveau_avant->size = start - segfree->start; //sa taille correspond à l'espace qui est entre le debut de l'espace memoire disponible et le début du nouveau segment inséré
         nouveau_avant->next = NULL; //rien ne suit puisque la suite a été alloué par le nouveau segment inséré
 
         Segment *nouveau_apres = (Segment *)malloc(sizeof(Segment));
+        if (nouveau_apres == NULL){
+            free(nouveau_avant);
+            free(new_seg);
+            return 0;
+        }
         nouveau_apres->start = fin;   //On crée le deuxième segment libre qui va commencer à la fin de celui qu'on insere
         nouveau_apres->size = (segfree->start + segfree->size) - fin; //Sa taille sera la taille initiale de segfree moins la taille du segment inséré 
         nouveau_apres->next = segfree->next;
@@ -105,7 +118,6 @@ int create_segment(MemoryHandler *handler, const char *name, int start, int size
 
         free(segfree);
     }
-
     return 1;
 }
 
@@ -139,8 +151,8 @@ int remove_segment(MemoryHandler *handler, const char *name){
     //Si on a un espace libre avant l'espace du segment libéré
     if (prec != NULL && (prec->start + prec->size) == seg_a_liberer->start){
         prec->size += seg_a_liberer->size; //on ajoute à la taille de l'espace précédant le segment à libérer la taille de celui-ci puisque il va être retirer
-        prec->next = seg_a_liberer->next;  
-        free(seg_a_liberer);               //on libère l'espace utilisé par le segment qu'on doit libérer
+        prec->next = seg_a_liberer->next;
+        free(seg_a_liberer);        //on libère l'espace utilisé par le segment qu'on doit libérer
         seg_a_liberer = prec;              
     }
 
