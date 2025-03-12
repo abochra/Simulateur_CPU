@@ -31,6 +31,7 @@ HashMap *hashmap_create(){
     if (nv_hash->table == NULL) {
         printf("Erreur allocation"); free(nv_hash); return NULL;
     }
+
     for (int i = 0; i < nv_hash->size; i++){  // On initialise chaque case du tableau a NULL
         (nv_hash->table[i]).key = NULL;
         (nv_hash->table[i]).value = NULL;
@@ -74,7 +75,7 @@ void *hashmap_get(HashMap *map, const char *key){
     if (map == NULL || key == NULL) return NULL; // Erreur : map NULL ou key NULL
     HashEntry *tab = map->table;
     int index = simple_hash(key);
-    int debut_du_parcours = index;  //on cree une variable qui va contenir le debut du parcours (on fait un parcours entier de la table de hachage seulement)
+    int debut_du_parcours = index;  // on cree une variable qui va contenir le debut du parcours (on fait un parcours entier de la table de hachage seulement)
 
     while (tab[index].key != NULL){
         if (tab[index].key != TOMBSTONE && strcmp(tab[index].key, key) == 0){  //Nos cles correspondent
