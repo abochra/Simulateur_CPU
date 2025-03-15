@@ -27,6 +27,8 @@ Instruction *parse_code_instruction(const char *line, HashMap *labels, int code_
 
 ParserResult *parse(const char *filename);
 
+void free_instruction(Instruction *instr);
+
 void free_parser_result(ParserResult *result);
 
 #endif 

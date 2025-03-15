@@ -66,7 +66,6 @@ int hashmap_insert(HashMap *map, const char *key, void *value) {
     // nouvelle entree dans la table de hachage
     map->table[ind].key = strdup(key);
     map->table[ind].value = value;
-    map->size++;
     return 1;
 }
 
@@ -123,6 +122,9 @@ void hashmap_destroy(HashMap *map){
     for (int i = 0; i < TABLE_SIZE; i++) {
         if (tab[i].key != NULL && tab[i].key != TOMBSTONE) {
             free(tab[i].key); // libere la cle 
+            if (tab[i].value != NULL) {
+                free(tab[i].value);  // Libérer la valeur
+            }
         }
     }
 
