@@ -12,8 +12,8 @@ unsigned long simple_hash(const char *str) {
     (minimiser risques de collisions)
     */
     unsigned long nb = 0;
-
-    for (int i = 0; i < strlen(str); i++) {
+    int longueur = strlen(str);
+    for (int i = 0; i < longueur; i++) {
         nb += str[i];
     }
 
@@ -56,6 +56,8 @@ int hashmap_insert(HashMap *map, const char *key, void *value) {
     while (map->table[ind].key != NULL && map->table[ind].key != TOMBSTONE) {
         // recherche position libre ou TOMBSTONE
         if (strcmp(map->table[ind].key, key) == 0) {
+            free(map->table[ind].key); // Libérer l'ancienne clé
+            map->table[ind].key = strdup(key);
             map->table[ind].value = value; // mAj de la valeur si la meme cle
             return 1;
         }
@@ -115,7 +117,7 @@ void hashmap_destroy(HashMap *map){
     if (map == NULL) return; // err : si map NULL
     HashEntry *tab = map->table;
     if (tab == NULL) { // err : si tab NULL
-        free(tab);
+        //free(tab);
         return;
     }
 
@@ -123,7 +125,7 @@ void hashmap_destroy(HashMap *map){
         if (tab[i].key != NULL && tab[i].key != TOMBSTONE) {
             free(tab[i].key); // libere la cle 
             if (tab[i].value != NULL) {
-                free(tab[i].value);  // Libérer la valeur
+                tab[i].value = NULL;  // Libérer la valeur
             }
         }
     }

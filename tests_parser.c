@@ -20,6 +20,9 @@ int main(){
             printf("%s -> %d\n", (memory_locations->table[i]).key, *value);
         }
     }
+
+    /*ParserResult *new_parse = parse ("parser_exemple.txt");
+    */
     free_instruction(instr1);
     free_instruction(instr2);
     free_instruction(instr3);
