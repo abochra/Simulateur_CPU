@@ -47,13 +47,17 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations)
     }else{
         add_seq = *add_courante;
     }
-    int *nv_add_seq = (int *)malloc(sizeof(int));
-    *nv_add_seq = add_seq;
-    hashmap_insert(memory_locations, nv_instruction->mnemonic, nv_add_seq);   //on insère la variable avec son adresse séquentielle dans le tableau memory_locations
+    //printf("Appel fonction\n");
+    // int *nv_add_seq = (int *)malloc(sizeof(int));
+    // *nv_add_seq = add_seq;
+    //printf("add_seq : %d\n", add_seq);
+    hashmap_insert(memory_locations, nv_instruction->mnemonic, &add_seq);   //on insère la variable avec son adresse séquentielle dans le tableau memory_locations
 
-    int *nouvelle_adresse_courante = (int *)malloc(sizeof(int));  
-    *nouvelle_adresse_courante = add_seq + cmp_elt;         //on met à jour la nouvelle adresse pour la prochaine insertion d'instruction
-    hashmap_insert(memory_locations, "adresse_courante", nouvelle_adresse_courante);
+    // int *nouvelle_adresse_courante = (int *)malloc(sizeof(int));  
+    // *nouvelle_adresse_courante = add_seq + cmp_elt;         //on met à jour la nouvelle adresse pour la prochaine insertion d'instruction
+    add_seq += cmp_elt;
+    //printf("add_seq : %d\n", add_seq);
+    hashmap_insert(memory_locations, "adresse_courante", &add_seq);
 
     return nv_instruction;
 }
