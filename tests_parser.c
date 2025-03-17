@@ -22,6 +22,7 @@ int main(){
     }
 
     /*ParserResult *new_parse = parse ("parser_exemple.txt");
+    free_parser_result(new_parse);
     */
     free_instruction(instr1);
     free_instruction(instr2);
