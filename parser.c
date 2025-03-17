@@ -41,7 +41,7 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations,
     On a donc 2 solutions : prendre en argument l'adresse courante ou à chaque création d'une nouvelle instruction, on va stocker l'adresse courante dans le tableau memory_locations et donc on aura accès à l'adresse séquentielle dans laquelle stocker notre variable
     On va implémenter la 1ere solution*/
     
-    hashmap_insert(memory_locations, nv_instruction->mnemonic, adresse_courante);   //on insère la variable avec son adresse séquentielle dans le tableau memory_locations
+    hashmap_insert(memory_locations, nv_instruction->mnemonic, (void *)(long)*adresse_courante);   //on insère la variable avec son adresse séquentielle dans le tableau memory_locations
 
     *adresse_courante += cmp_elt;   //on met à jour l'adresse_courante 
 
