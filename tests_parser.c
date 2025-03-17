@@ -6,11 +6,11 @@
 
 int main(){
     HashMap *memory_locations = hashmap_create();
-
-    Instruction *instr1 = parse_data_instruction("X DW 3", memory_locations);
-    Instruction *instr2 = parse_data_instruction("y DB 4", memory_locations);
-    Instruction *instr3 = parse_data_instruction("arr DB 5,6,7,8", memory_locations);
-    Instruction *instr4 = parse_data_instruction("z DB 9", memory_locations);
+    int adresse_courante = 0;
+    Instruction *instr1 = parse_data_instruction("X DW 3", memory_locations, &adresse_courante);
+    Instruction *instr2 = parse_data_instruction("y DB 4", memory_locations, &adresse_courante);
+    Instruction *instr3 = parse_data_instruction("arr DB 5,6,7,8", memory_locations, &adresse_courante);
+    Instruction *instr4 = parse_data_instruction("z DB 9", memory_locations, &adresse_courante);
     
     printf("\n--- Contenu de memory_locations ---\n");
     for (int i = 0; i < memory_locations->size; i++) {

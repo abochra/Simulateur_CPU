@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-Instruction *parse_data_instruction(const char *line, HashMap *memory_locations){
+Instruction *parse_data_instruction(const char *line, HashMap *memory_locations, int *adresse_courante){
     /*Analyse et stocke une ligne de la section .DATA d'un programme en pseudo-assembleur */
     if (line == NULL){
         return NULL;
@@ -40,24 +40,10 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations)
     Nous n'avons pas accès aux éléments de la variable précédente donc on doit trouver une solution pour savoir quelle est l'adresse courante
     On a donc 2 solutions : prendre en argument l'adresse courante mais cette solution n'est pas possible dans notre cas car la signature de la fonction nous ait donné donc elle n'est pas modifiable
     La 2e solution est celle qu'on va implémenter : à chaque création d'une nouvelle instruction, on va stocker l'adresse courante dans le tableau memory_locations dont la clé est "add_seq" et donc on aura accès à l'adresse séquentielle dans laquelle stocker notre variable*/
-    int *add_courante = (int *)hashmap_get(memory_locations, "adresse_courante");  //on récupère l'adresse courante où on peut stocker notre nouvelle instruction
-    int add_seq;
-    if (add_courante == NULL){   //si on n'a pas d'adresse courante -> premiere instruction à être insérée dans le memory_locations 
-        add_seq = 0;
-    }else{
-        add_seq = *add_courante;
-    }
-    //printf("Appel fonction\n");
-    // int *nv_add_seq = (int *)malloc(sizeof(int));
-    // *nv_add_seq = add_seq;
-    //printf("add_seq : %d\n", add_seq);
-    hashmap_insert(memory_locations, nv_instruction->mnemonic, &add_seq);   //on insère la variable avec son adresse séquentielle dans le tableau memory_locations
+    
+    hashmap_insert(memory_locations, nv_instruction->mnemonic, adresse_courante);   //on insère la variable avec son adresse séquentielle dans le tableau memory_locations
 
-    // int *nouvelle_adresse_courante = (int *)malloc(sizeof(int));  
-    // *nouvelle_adresse_courante = add_seq + cmp_elt;         //on met à jour la nouvelle adresse pour la prochaine insertion d'instruction
-    add_seq += cmp_elt;
-    //printf("add_seq : %d\n", add_seq);
-    hashmap_insert(memory_locations, "adresse_courante", &add_seq);
+    *adresse_courante += cmp_elt;
 
     return nv_instruction;
 }

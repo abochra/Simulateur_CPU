@@ -21,7 +21,7 @@ typedef struct {
     HashMap * memory_locations ; // noms de variables -> adresse memoire
 } ParserResult ;
 
-Instruction *parse_data_instruction(const char *line, HashMap *memory_locations);
+Instruction *parse_data_instruction(const char *line, HashMap *memory_locations, int *adresse_courante);
 
 Instruction *parse_code_instruction(const char *line, HashMap *labels, int code_count);
 
