@@ -14,7 +14,6 @@ int main(){
     
     printf("\n--- Contenu de memory_locations ---\n");
     for (int i = 0; i < memory_locations->size; i++) {
-        //printf("i = %d\n", i);
         if ((memory_locations->table[i]).key != NULL) {  // Si une clé est présente
             int *value = (int *)((memory_locations->table[i]).value);
             printf("%s -> %d\n", (memory_locations->table[i]).key, *value);

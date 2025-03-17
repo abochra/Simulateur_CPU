@@ -38,12 +38,12 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations,
 
     /*Un problème se pose à nous : comment savoir à quelle adresse on doit stocker notre variable ? 
     Nous n'avons pas accès aux éléments de la variable précédente donc on doit trouver une solution pour savoir quelle est l'adresse courante
-    On a donc 2 solutions : prendre en argument l'adresse courante mais cette solution n'est pas possible dans notre cas car la signature de la fonction nous ait donné donc elle n'est pas modifiable
-    La 2e solution est celle qu'on va implémenter : à chaque création d'une nouvelle instruction, on va stocker l'adresse courante dans le tableau memory_locations dont la clé est "add_seq" et donc on aura accès à l'adresse séquentielle dans laquelle stocker notre variable*/
+    On a donc 2 solutions : prendre en argument l'adresse courante ou à chaque création d'une nouvelle instruction, on va stocker l'adresse courante dans le tableau memory_locations et donc on aura accès à l'adresse séquentielle dans laquelle stocker notre variable
+    On va implémenter la 1ere solution*/
     
     hashmap_insert(memory_locations, nv_instruction->mnemonic, adresse_courante);   //on insère la variable avec son adresse séquentielle dans le tableau memory_locations
 
-    *adresse_courante += cmp_elt;
+    *adresse_courante += cmp_elt;   //on met à jour l'adresse_courante 
 
     return nv_instruction;
 }
