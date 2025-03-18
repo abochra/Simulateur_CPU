@@ -52,24 +52,35 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations,
 Instruction *parse_code_instruction(const char *line, HashMap *labels, int code_count) {
     /*Analyse et stocke une ligne de la section .CODE.*/
     if (line == NULL) return NULL; 
-    char w1[256], w2[256], w3[256], w4[256];
-    int nb = sscanf(line, "%s %s %s %s", w1, w2, w3, w4);
-    char label[256] = ""; // = etiquette, "eventuellement" (si oui : ajout a la table labels)
-    char mnemonic[256];
-    char operand1[256];
-    char operand2[256] = ""; // facultative 
-    // verifier si w1 est une etiquette (:)
-    if (nb >= 2 && w1[strlen(w1) - 1] == ':') { // si il y au moins deux elements et que w1 contient ':' OK
-        w1[strlen(w1) - 1] = '\0'; // on enleve ':'
-        int ins = hashmap_insert(labels, w1, (void *)code_count); // on ajoute cette etiquette a labels
-        if (ins == 0) printf("non inserée, table pleine")
-        strc
+    char l[256], m2[256], m3[256], m4[256];
+    int nb = sscanf(line, "%s %s %s %s", l, m2, m3, m4);
+    char* mnemonic = NULL;
+    char* operand1 = NULL;
+    char* operand2 = NULL; // facultative 
+
+    // verifier si l est bien une etiquette (:)
+    if (nb >= 2 && l[strlen(l) - 1] == ':') { // si il y au moins deux elements et que la premier contient ':' OK
+        l[strlen(l) - 1] = '\0'; // on enleve ':'
+        int ins = hashmap_insert(labels, l, (void *)code_count); // on ajoute cette etiquette a labels
+        if (ins == 0) printf("non inserée, table pleine\n");
+        mnemonic = strdup(m2);
+        if (nb >= 3) operand1 = strdup(m3);
+        if (nb >= 4) operand2 = strdup(m4);
     }
-    
+    else { // pas d'etiquette l est un mnemonique 
+        mnemonic = strdup(l);
+        if (nb >= 2) operand1 = strdup(m2);
+        if (nb >= 3) operand2 = strdup(m3);
+    }
 
+    // la nouvelle instruction
+    Instruction *instr = (Instruction *)malloc(sizeof(Instruction));
+    if (!instr) return NULL;
+    instr->mnemonic = mnemonic;   
+    instr->operand1 = operand1;
+    instr->operand2 = operand2;
 
-
-
+    return instr;
 }
 
 
