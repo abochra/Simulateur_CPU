@@ -6,3 +6,4 @@ y DB 10
 start: MOV AX,x
 loop: ADD AX,y
 JMP loop
+

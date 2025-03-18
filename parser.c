@@ -61,7 +61,7 @@ Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code
     // verifier si l est bien une etiquette (:)
     if (nb >= 2 && l[strlen(l) - 1] == ':') { // si il y au moins deux elements et que la premier contient ':' OK
         l[strlen(l) - 1] = '\0'; // on enleve ':'
-        int ins = hashmap_insert(labels, l, (void *)code_count); // on ajoute cette etiquette a labels
+        int ins = hashmap_insert(labels, l, (void *)(long)code_count); // on ajoute cette etiquette a labels
         if (ins == 0) printf("non inserée, table pleine\n");
         mnemonic = strdup(m2);
         if (nb >= 3) operand1 = strdup(m3);
@@ -91,8 +91,8 @@ ParserResult *parse(const char *filename) {
     on passe deux fois sur le fichier
 */
     // 1er passage dans le fichier
-    FILE* f = fopen(filename, "r"); 
-    if (!f) {
+    FILE* f1 = fopen(filename, "r"); 
+    if (!f1) {
         printf("erreur d'ouverture du fichier\n"); 
         return NULL; 
     }
@@ -102,7 +102,7 @@ ParserResult *parse(const char *filename) {
     int  d_nb = 0, c_nb = 0; // nb de data et code en tout
 
     // parcourt de chaque ligne pour compter le nb de c et d (pour allouer)
-    while (fgets(ligne, sizeof(ligne), f)) {
+    while (fgets(ligne, sizeof(ligne), f1)) {
         d = 0; c = 0; 
         if (strncmp(ligne, ".DATA", 5) == 0) {
             d = 1;
@@ -110,11 +110,11 @@ ParserResult *parse(const char *filename) {
         else if (strncmp(ligne, ".CODE", 5) == 0) {
             c = 1; 
         }
-        if (d != 0 && strlen(ligne) > 1) d_nb++; 
-        if (c != 0 && strlen(ligne) > 1) c_nb++; 
+        if (d != 0) d_nb++; 
+        if (c != 0) c_nb++; 
     }
 
-    fclose(f); 
+    fclose(f1); 
 
     // allocations 
     ParserResult* PR = (ParserResult *)malloc(sizeof(ParserResult));
@@ -126,8 +126,8 @@ ParserResult *parse(const char *filename) {
     PR->memory_locations = hashmap_create(100);
 
     // 2e passage dans le fichier
-    FILE* f = fopen(filename, "r"); 
-    if (!f) {
+    FILE* f2 = fopen(filename, "r"); 
+    if (!f2) {
         printf("erreur d'ouverture du fichier\n"); 
         free(PR); 
         return NULL; 
@@ -136,7 +136,7 @@ ParserResult *parse(const char *filename) {
     int ad_cour = 0; // addresse courante 
     int code_ligne_cour = 0; // on est au debut
 
-    while (fgets(ligne, sizeof(ligne), f)) {
+    while (fgets(ligne, sizeof(ligne), f2)) {
         d = 0; c = 0; 
         if (strncmp(ligne, ".DATA", 5) == 0) {
             d = 1;
@@ -144,17 +144,17 @@ ParserResult *parse(const char *filename) {
         if (strncmp(ligne, ".CODE", 5) == 0) {
             c = 1;
         }
-        if (d != 0 && strlen(ligne) > 1) {
+        if (d != 0) {
             Instruction *instr = parse_data_instruction(ligne, PR->memory_locations, &ad_cour);
             PR->data_instructions[PR->data_count++] = instr;
         }
-        if (c != 0 && strlen(ligne) > 1) {
-            Instruction *instr = parse_code_instruction(ligne, PR->labels, &code_ligne_cour);
+        if (c != 0) {
+            Instruction *instr = parse_code_instruction(ligne, PR->labels, code_ligne_cour);
             PR->code_instructions[PR->code_count++] = instr;
             code_ligne_cour++;
         }
     }
-    fclose(f); 
+    fclose(f2); 
 
     return PR; 
 }
