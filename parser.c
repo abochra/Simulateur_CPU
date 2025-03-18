@@ -1,4 +1,5 @@
 #include "parser.h"
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -48,9 +49,31 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations,
     return nv_instruction;
 }
 
-// Instruction *parse_code_instruction(const char *line, HashMap *labels, int code_count);
+Instruction *parse_code_instruction(const char *line, HashMap *labels, int code_count) {
+    /*Analyse et stocke une ligne de la section .CODE.*/
+    if (line == NULL) return NULL; 
+    char w1[256], w2[256], w3[256], w4[256];
+    int nb = sscanf(line, "%s %s %s %s", w1, w2, w3, w4);
+    char label[256] = ""; // = etiquette, "eventuellement" (si oui : ajout a la table labels)
+    char mnemonic[256];
+    char operand1[256];
+    char operand2[256] = ""; // facultative 
+    // verifier si w1 est une etiquette (:)
+    if (nb >= 2 && w1[strlen(w1) - 1] == ':') { // si il y au moins deux elements et que w1 contient ':' OK
+        w1[strlen(w1) - 1] = '\0'; // on enleve ':'
+        int ins = hashmap_insert(labels, w1, (void *)code_count); // on ajoute cette etiquette a labels
+        if (ins == 0) printf("non inserée, table pleine")
+        strc
+    }
+    
 
-// ParserResult *parse(const char *filename);
+
+
+
+}
+
+
+//ParserResult *parse(const char *filename);
 
 void free_instruction(Instruction *instr){  //Fonction auxiliaire ajoutée
     if (instr) {
