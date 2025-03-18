@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 
-Instruction *parse_data_instruction(const char *line, HashMap *memory_locations, int *adresse_courante){
+Instruction *parse_data_instruction(const char *ligne, HashMap *memory_locations, int *adresse_courante){
     /*Analyse et stocke une ligne de la section .DATA d'un programme en pseudo-assembleur */
-    if (line == NULL){
+    if (ligne == NULL){
         return NULL;
     }
 
@@ -14,7 +14,7 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations,
     char mnemonic[256];
     char operand1[256];
     char operand2[256] = "";  //Initialisation car operand2 est optionnel donc il peut ne rien stocker
-    sscanf(line, "%s %s %s", mnemonic, operand1, operand2);  //on récupère chaque élément
+    sscanf(ligne, "%s %s %s", mnemonic, operand1, operand2);  //on récupère chaque élément
 
     //Allocation de la mémoire pour la nouvelle instruction
     Instruction *nv_instruction = (Instruction *)malloc(sizeof(Instruction));
@@ -49,11 +49,11 @@ Instruction *parse_data_instruction(const char *line, HashMap *memory_locations,
     return nv_instruction;
 }
 
-Instruction *parse_code_instruction(const char *line, HashMap *labels, int code_count) {
+Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code_count) {
     /*Analyse et stocke une ligne de la section .CODE.*/
-    if (line == NULL) return NULL; 
+    if (ligne == NULL) return NULL; 
     char l[256], m2[256], m3[256], m4[256];
-    int nb = sscanf(line, "%s %s %s %s", l, m2, m3, m4);
+    int nb = sscanf(ligne, "%s %s %s %s", l, m2, m3, m4);
     char* mnemonic = NULL;
     char* operand1 = NULL;
     char* operand2 = NULL; // facultative 
@@ -84,7 +84,80 @@ Instruction *parse_code_instruction(const char *line, HashMap *labels, int code_
 }
 
 
-//ParserResult *parse(const char *filename);
+ParserResult *parse(const char *filename) {
+    /*Analyse un fichier assembleur complet en identifiant les sections .DATA et .CODE, 
+    en traitant chaque ligne, construit une structure complète ParserResult qui contient tous les
+    éléments extraits du fichier
+    on passe deux fois sur le fichier
+*/
+    // 1er passage dans le fichier
+    FILE* f = fopen(filename, "r"); 
+    if (!f) {
+        printf("erreur d'ouverture du fichier\n"); 
+        return NULL; 
+    }
+
+    char ligne[256]; // lecture de la ligne 
+    int d, c; // data et code dans la ligne
+    int  d_nb = 0, c_nb = 0; // nb de data et code en tout
+
+    // parcourt de chaque ligne pour compter le nb de c et d (pour allouer)
+    while (fgets(ligne, sizeof(ligne), f)) {
+        d = 0; c = 0; 
+        if (strncmp(ligne, ".DATA", 5) == 0) {
+            d = 1;
+        }
+        else if (strncmp(ligne, ".CODE", 5) == 0) {
+            c = 1; 
+        }
+        if (d != 0 && strlen(ligne) > 1) d_nb++; 
+        if (c != 0 && strlen(ligne) > 1) c_nb++; 
+    }
+
+    fclose(f); 
+
+    // allocations 
+    ParserResult* PR = (ParserResult *)malloc(sizeof(ParserResult));
+    PR->data_instructions = malloc(d_nb * sizeof(Instruction *));
+    PR->code_instructions = malloc(c_nb * sizeof(Instruction *));
+
+    PR->data_count = 0; PR->code_count = 0;
+    PR->labels = hashmap_create(100); // ?? 100
+    PR->memory_locations = hashmap_create(100);
+
+    // 2e passage dans le fichier
+    FILE* f = fopen(filename, "r"); 
+    if (!f) {
+        printf("erreur d'ouverture du fichier\n"); 
+        free(PR); 
+        return NULL; 
+    }
+
+    int ad_cour = 0; // addresse courante 
+    int code_ligne_cour = 0; // on est au debut
+
+    while (fgets(ligne, sizeof(ligne), f)) {
+        d = 0; c = 0; 
+        if (strncmp(ligne, ".DATA", 5) == 0) {
+            d = 1;
+        }
+        if (strncmp(ligne, ".CODE", 5) == 0) {
+            c = 1;
+        }
+        if (d != 0 && strlen(ligne) > 1) {
+            Instruction *instr = parse_data_instruction(ligne, PR->memory_locations, &ad_cour);
+            PR->data_instructions[PR->data_count++] = instr;
+        }
+        if (c != 0 && strlen(ligne) > 1) {
+            Instruction *instr = parse_code_instruction(ligne, PR->labels, &code_ligne_cour);
+            PR->code_instructions[PR->code_count++] = instr;
+            code_ligne_cour++;
+        }
+    }
+    fclose(f); 
+
+    return PR; 
+}
 
 void free_instruction(Instruction *instr){  //Fonction auxiliaire ajoutée
     if (instr) {
@@ -97,28 +170,28 @@ void free_instruction(Instruction *instr){  //Fonction auxiliaire ajoutée
     }
 }
 
-void free_parser_result(ParserResult *result){
-    if (result == NULL){
+void free_parser_PR(ParserResult *PR){
+    if (PR == NULL){
         return;
     }
-    if (result->code_instructions != NULL) {
-        for (int i = 0; i < result->code_count; i++){
-            if (result->code_instructions[i] != NULL){
-                free_instruction(result->code_instructions[i]);
+    if (PR->code_instructions != NULL) {
+        for (int i = 0; i < PR->code_count; i++){
+            if (PR->code_instructions[i] != NULL){
+                free_instruction(PR->code_instructions[i]);
             }
         }
-        free(result->code_instructions);
+        free(PR->code_instructions);
     }
 
-    if (result->data_instructions != NULL) {
-        for (int i = 0; i < result->data_count; i++){
-            if (result->data_instructions[i] != NULL){
-                free_instruction(result->data_instructions[i]);
+    if (PR->data_instructions != NULL) {
+        for (int i = 0; i < PR->data_count; i++){
+            if (PR->data_instructions[i] != NULL){
+                free_instruction(PR->data_instructions[i]);
             }
         }
-        free(result->data_instructions);
+        free(PR->data_instructions);
     }
-    if (result->labels != NULL) hashmap_destroy(result->labels);
-    if (result->memory_locations != NULL) free(result->memory_locations);
-    free(result);
+    if (PR->labels != NULL) hashmap_destroy(PR->labels);
+    if (PR->memory_locations != NULL) free(PR->memory_locations);
+    free(PR);
 }
