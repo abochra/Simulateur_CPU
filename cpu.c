@@ -4,8 +4,10 @@
 #include "cpu.h"
 
 CPU *cpu_init(int memory_size){
-    CPU *new_cpu = (CPU *)malloc(sizeof(CPU));
-    new_cpu->memory_handler = memory_init(memory_size);
+    CPU *new_cpu = (CPU *)malloc(sizeof(CPU));  //Allocation dynamique d'une structure CPU
+    new_cpu->memory_handler = memory_init(memory_size);  //Initialisation du gestionnaire de memoire de taille memory_size
+    
+    //Création d'une table de hachage contenant les registres généraux 
     new_cpu->context = hashmap_create();
     hashmap_insert(new_cpu->context, "AX", 0);
     hashmap_insert(new_cpu->context, "BX", 0);
@@ -16,27 +18,44 @@ CPU *cpu_init(int memory_size){
 }
 
 void cpu_destroy(CPU *cpu){
-    //Liberation du tableau de pointeurs du gestionnaire de memoire
-    free(cpu->memory_handler->memory);
-
-    //Liberation de la liste chainée des segments de memoire libre du gestionnaire de memoire
-    Segment *liste_segments_cpu = cpu->memory_handler->free_list;
-    while (liste_segments_cpu != NULL){
-        Segment *tmp = liste_segments_cpu->next;
-        free(liste_segments_cpu);
-        liste_segments_cpu = tmp;
+    if (cpu == NULL){ 
+        return;
     }
-    free(cpu->memory_handler->free_list);
+    
+    if (cpu->memory_handler != NULL){
+        //Liberation du tableau de pointeurs du gestionnaire de memoire
+        if (cpu->memory_handler->memory != NULL){
+            for (int i=0; i < cpu->memory_handler->total_size; i++){
+                if (cpu->memory_handler->memory[i] != NULL){
+                    free(cpu->memory_handler->memory[i]);
+                }
+            }
+            free(cpu->memory_handler->memory);
+        }
 
-    //Liberation de la table de hachage du gestionnaire de memoire
-    hashmap_destroy(cpu->memory_handler->allocated);
+        //Liberation de la liste chainée des segments de memoire libre du gestionnaire de memoire
+        Segment *liste_segments_cpu = cpu->memory_handler->free_list;
+        while (liste_segments_cpu != NULL){
+            Segment *tmp = liste_segments_cpu->next;
+            free(liste_segments_cpu);
+            liste_segments_cpu = tmp;
+        }
 
-    //Liberation du gestionnaire de memoire du cpu
-    free(cpu->memory_handler);
+        //Liberation de la table de hachage du gestionnaire de memoire
+        if (cpu->memory_handler->allocated != NULL){
+            hashmap_destroy(cpu->memory_handler->allocated);
+        }
+        
+        //Liberation du gestionnaire de memoire du cpu
+        free(cpu->memory_handler);
+    }
 
     //Liberation de la table de hachage 
-    hashmap_destroy(cpu->context);
-    
+    if (cpu->context != NULL){
+        hashmap_destroy(cpu->context);
+    }
+
+    //Liberation du cpu
     free(cpu);
 }
 
