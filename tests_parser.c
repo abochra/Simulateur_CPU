@@ -45,22 +45,72 @@ void afficher_labels(ParserResult *pr) {
     }
 }
 
-int main(){
-    /*HashMap *memory_locations = hashmap_create();
-    int adresse_courante = 0;
-    Instruction *instr1 = parse_data_instruction("X DW 3", memory_locations, &adresse_courante);
-    Instruction *instr2 = parse_data_instruction("y DB 4", memory_locations, &adresse_courante);
-    Instruction *instr3 = parse_data_instruction("arr DB 5,6,7,8", memory_locations, &adresse_courante);
-    Instruction *instr4 = parse_data_instruction("z DB 9", memory_locations, &adresse_courante);
-    
+int main() {
+    HashMap *memory_locations = hashmap_create();
+    int adresse_courante = 0; 
+
+    char* m[] = {"X DW 3", "y DB 4", "arr DB 5,6,7,8", "z DB 9"}; 
+
+    printf("test parser_data_instruction\n"); 
+    for (int i = 0; i < 4; i++) {
+        Instruction* t = parse_data_instruction(m[i], memory_locations, &adresse_courante);
+        if (t) {
+            printf("Mnemonic: %s, Operand1: %s, Operand2: %s\n", 
+                t->mnemonic, 
+                t->operand1, 
+                t->operand2 ? t->operand2 : "NULL");
+             }
+        //free(t)
+    }
+
+    HashMap* label = hashmap_create(); 
+    int code_count = 0; 
+
+    char* l[] = {"START: MOV AX, BX","JMP NEXT", "NEXT: ADD AX, 1", "HLT" };
+    printf("\ntest parser_code_instruction\n"); 
+    for (int i = 0; i < 4; i++) {
+        Instruction* c = parse_code_instruction(l[i], label, code_count); 
+        if (c) {
+            printf("Instruction %d:\n", i + 1);
+            printf("  Mnemonic: %s\n", c->mnemonic);
+            printf("  Operand1: %s\n", c->operand1 ? c->operand1 : "NULL");
+            printf("  Operand2: %s\n", c->operand2 ? c->operand2 : "NULL");
+
+        }
+        code_count++; 
+        //free(c)
+
+    } 
+    printf("\n=== Contenu du HashMap labels ===\n");
+    for (int i = 0; i < label->size; i++) {
+        if (label->table[i].key != NULL) {
+            printf("Key: %s, Value: %ld\n", label->table[i].key, (long)label->table[i].value);
+        }
+    }
+
+    const char *filename = "test.asm";
+
+ 
+    ParserResult *result = parse(filename);
+
+    if (!result) {
+        printf("ERREUR LORS DU PARSE..\n");
+    }
+
+    printf("nombre de  data instructions: %d\n", result->data_count);
+    for (int i = 0; i < result->data_count; i++) {
+        print_instruction(result->data_instructions[i]); 
+    }
+
+    /*
     printf("\n--- Contenu de memory_locations ---\n");
     for (int i = 0; i < memory_locations->size; i++) {
         if ((memory_locations->table[i]).key != NULL) {  // Si une clé est présente
             int value = (int )(long)((memory_locations->table[i]).value);
             printf("%s -> %d\n", (memory_locations->table[i]).key, value);
         }
-    }
-
+    }*/
+ /*
     ParserResult *new_parse = parse ("parser_exemple.txt");
     free_parser_result(new_parse);
     
