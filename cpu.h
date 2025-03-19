@@ -5,10 +5,11 @@
 #include <stdio.h>
 #include "hash.h"
 #include "gestion.h"
+#include "parser.h"
 
 typedef struct{
     MemoryHandler* memory_handler;
-    Hashmap *context;
+    HashMap *context;
 }CPU;
 
 CPU *cpu_init(int memory_size);
