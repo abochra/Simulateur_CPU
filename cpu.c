@@ -16,8 +16,27 @@ CPU *cpu_init(int memory_size){
 }
 
 void cpu_destroy(CPU *cpu){
-    //Liberation de memory_handler a venir
+    //Liberation du tableau de pointeurs du gestionnaire de memoire
+    free(cpu->memory_handler->memory);
+
+    //Liberation de la liste chainée des segments de memoire libre du gestionnaire de memoire
+    Segment *liste_segments_cpu = cpu->memory_handler->free_list;
+    while (liste_segments_cpu != NULL){
+        Segment *tmp = liste_segments_cpu->next;
+        free(liste_segments_cpu);
+        liste_segments_cpu = tmp;
+    }
+    free(cpu->memory_handler->free_list);
+
+    //Liberation de la table de hachage du gestionnaire de memoire
+    hashmap_destroy(cpu->memory_handler->allocated);
+
+    //Liberation du gestionnaire de memoire du cpu
+    free(cpu->memory_handler);
+
+    //Liberation de la table de hachage 
     hashmap_destroy(cpu->context);
+    
     free(cpu);
 }
 
