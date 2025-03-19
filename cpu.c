@@ -59,7 +59,35 @@ void cpu_destroy(CPU *cpu){
     free(cpu);
 }
 
-void* store(MemoryHandler *handler, const char *segment_name, int pos, void *data);
+void* store(MemoryHandler *handler, const char *segment_name, int pos, void *data){
+    //On vérifie les arguments de la fonction
+    if (!handler || !segment_name || !data){
+        return NULL;
+    }
+
+    //On vérifie que segment_name est bien un segment alloué dans la table de hachage allocated du handler
+    Segment *segment = (Segment *)hashmap_get(handler->allocated, segment_name);
+    if (!segment){   //Si le segment n'existe pas 
+        printf("Le segment %s n'existe pas\n", segment_name);
+        return NULL;
+    }
+
+    //On vérifie que pos ne dépasse pas la taille du segment
+    if (pos >= segment->size){
+        printf("Position %d dépasse la taille du segment %s\n", pos, segment_name);
+        return NULL;
+    }
+
+    //Toutes les vérifications sont faites, on peut stocker la donnée dans le champ memory du handler
+    
+    //On calcule la bonne position
+    int bonne_position = pos + segment->start;
+
+    //On le stocke dans le tableau de pointeurs memory du handler
+    handler->memory[bonne_position] = data;
+
+    return handler->memory[bonne_position];
+}
 
 void* load(MemoryHandler *handler, const char *segment_name, int pos);
 
