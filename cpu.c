@@ -16,7 +16,7 @@ CPU *cpu_init(int memory_size){
 }
 
 void cpu_destroy(CPU *cpu){
-
+    //Liberation de memory_handler a venir
     hashmap_destroy(cpu->context);
     free(cpu);
 }
