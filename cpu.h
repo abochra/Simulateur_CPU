@@ -25,6 +25,10 @@ void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_coun
 
 void print_data_segment(CPU *cpu);
 
+int matches(const char *pattern, const char *string);
+
+void *immediate_adressing(CPU *cpu, const char *operand);
+
 
 
 #endif

@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <regex.h>
 #include "cpu.h"
 
 CPU *cpu_init(int memory_size){
@@ -99,3 +100,25 @@ void* load(MemoryHandler *handler, const char *segment_name, int pos);
 void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_count);
 
 void print_data_segment(CPU *cpu);
+
+int matches(const char *pattern, const char *string){
+    regex_t regex;
+    int result = regcomp(&regex, pattern, REG_EXTENDED);
+    if (result){
+        fprintf(stderr, "Regex compilation failed for pattern : %s\n", pattern);
+        return 0;
+    }
+    result = regexec(&regex, string, 0, NULL, 0);
+    regfree(&regex);
+    return result == 0;
+}
+
+void *immediate_adressing(CPU *cpu, const char *operand){
+    int verif = matches("([0-9])+", operand);
+    if (!verif){
+
+    }else{
+        
+    }
+
+}
