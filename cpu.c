@@ -114,11 +114,24 @@ int matches(const char *pattern, const char *string){
 }
 
 void *immediate_adressing(CPU *cpu, const char *operand){
-    int verif = matches("([0-9])+", operand);
-    if (!verif){
+    // Vérification que l'opérande correspond à l'adressage immédiat (=> valeur numérique)
+    int verif = matches("^[0-9]+$", operand);
 
+    if (!verif){  // Si elle ne correspond pas 
+        printf("L'opérande %s ne correspond pas au mode de l'adressage immédiat\n", operand);
+        return NULL;
     }else{
-        
+        // On vérifie que la valeur operand n'est pas déjà dans le constant pool
+        void *presence = hashmap_get(cpu->constant_pool, operand);
+        if (presence == NULL){
+            int val = atoi(operand);
+            int *alloue = (int *)malloc(sizeof(int));
+            *alloue = val;
+            hashmap_insert(cpu->constant_pool, operand, alloue);
+            return alloue;
+        }else{
+            printf("L'operande %s est déjà dans le constant pool du CPU\n", operand);
+            return hashmap_get(cpu->constant_pool, operand);
+        }
     }
-
 }
