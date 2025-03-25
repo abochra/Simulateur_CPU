@@ -13,7 +13,7 @@ CPU *cpu_init(int memory_size){
     hashmap_insert(new_cpu->context, "BX", 0);
     hashmap_insert(new_cpu->context, "CX", 0);
     hashmap_insert(new_cpu->context, "DX", 0);
-
+    new_cpu->constant_pool = hashmap_create();
     return new_cpu;
 }
 
@@ -50,9 +50,14 @@ void cpu_destroy(CPU *cpu){
         free(cpu->memory_handler);
     }
 
-    //Liberation de la table de hachage 
+    //Liberation de la table de hachage context
     if (cpu->context != NULL){
         hashmap_destroy(cpu->context);
+    }
+
+    //Liberation de la table de hachage constant_pool
+    if (cpu->constant_pool != NULL){
+        hashmap_destroy(cpu->constant_pool);
     }
 
     //Liberation du cpu
