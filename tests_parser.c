@@ -88,19 +88,19 @@ int main() {
         }
     }
 
-    const char *filename = "test.asm";
+    // const char *filename = "test.asm";
 
  
-    ParserResult *result = parse(filename);
+    // ParserResult *result = parse(filename);
 
-    if (!result) {
-        printf("ERREUR LORS DU PARSE..\n");
-    }
+    // if (!result) {
+    //     printf("ERREUR LORS DU PARSE..\n");
+    // }
 
-    printf("nombre de  data instructions: %d\n", result->data_count);
-    for (int i = 0; i < result->data_count; i++) {
-        print_instruction(result->data_instructions[i]); 
-    }
+    // printf("nombre de  data instructions: %d\n", result->data_count);
+    // for (int i = 0; i < result->data_count; i++) {
+    //     print_instruction(result->data_instructions[i]); 
+    // }
 
     /*
     printf("\n--- Contenu de memory_locations ---\n");
@@ -123,6 +123,6 @@ int main() {
     afficher_instructions(pr);
     afficher_labels(pr);
 
-    //free_parser_result(pr); 
+    free_parser_PR(pr); 
     return 0;
 }

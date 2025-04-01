@@ -29,6 +29,6 @@ ParserResult *parse(const char *filename);
 
 void free_instruction(Instruction *instr);
 
-void free_parser_result(ParserResult *result);
+void free_parser_PR(ParserResult *result);
 
 #endif 

@@ -52,26 +52,19 @@ Instruction *parse_data_instruction(const char *ligne, HashMap *memory_locations
 Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code_count) {
     /*Analyse et stocke une ligne de la section .CODE.*/
     if (ligne == NULL) return NULL; 
-    char l[256], m2[256], m3[256], m4[256];
-    int nb = sscanf(ligne, "%s %s %s %s", l, m2, m3, m4);
+    char *tmp= strdup(ligne);
     char* mnemonic = NULL;
     char* operand1 = NULL;
     char* operand2 = NULL; // facultative 
 
-    // verifier si l est bien une etiquette (:)
-    if (nb >= 2 && l[strlen(l) - 1] == ':') { // si il y au moins deux elements et que la premier contient ':' OK
-        l[strlen(l) - 1] = '\0'; // on enleve ':'
-        int ins = hashmap_insert(labels, l, (void *)(long)code_count); // on ajoute cette etiquette a labels
+    if(strchr(tmp, ':') != NULL){  //Cherche si on retrouve un ":" dans la ligne : donc on a un label
+        char *label = strchr(tmp, ':');
+        int ins = hashmap_insert(labels, label, (void *)(long)code_count); // on ajoute cette etiquette a labels
         if (ins == 0) printf("non inserée, table pleine\n");
-        mnemonic = strdup(m2);
-        if (nb >= 3) operand1 = strdup(m3);
-        if (nb >= 4) operand2 = strdup(m4);
     }
-    else { // pas d'etiquette l est un mnemonique 
-        mnemonic = strdup(l);
-        if (nb >= 2) operand1 = strdup(m2);
-        if (nb >= 3) operand2 = strdup(m3);
-    }
+    mnemonic = strdup(strtok(tmp, " "));
+    operand1 = strdup(strtok(tmp, ","));
+    operand2 = strdup(strtok(tmp, ""));
 
     // la nouvelle instruction
     Instruction *instr = (Instruction *)malloc(sizeof(Instruction));
@@ -98,12 +91,11 @@ ParserResult *parse(const char *filename) {
     }
 
     char ligne[256]; // lecture de la ligne 
-    int d, c; // data et code dans la ligne
+    int d = 0, c = 0; // data et code dans la ligne
     int  d_nb = 0, c_nb = 0; // nb de data et code en tout
 
     // parcourt de chaque ligne pour compter le nb de c et d (pour allouer)
-    while (fgets(ligne, sizeof(ligne), f1)) {
-        d = 0; c = 0; 
+    while (fgets(ligne, sizeof(ligne), f1)) { 
         if (strncmp(ligne, ".DATA", 5) == 0) {
             d = 1;
         }
@@ -113,7 +105,6 @@ ParserResult *parse(const char *filename) {
         if (d != 0) d_nb++; 
         if (c != 0) c_nb++; 
     }
-
     fclose(f1); 
 
     // allocations 
@@ -136,24 +127,22 @@ ParserResult *parse(const char *filename) {
     int ad_cour = 0; // addresse courante 
     int code_ligne_cour = 0; // on est au debut
 
-    while (fgets(ligne, sizeof(ligne), f2)) {
-        d = 0; c = 0; 
-        if (strncmp(ligne, ".DATA", 5) == 0) {
-            d = 1;
-        }
-        if (strncmp(ligne, ".CODE", 5) == 0) {
-            c = 1;
-        }
-        if (d != 0) {
+    fgets(ligne, sizeof(ligne), f2);
+    if (strncmp(ligne, ".DATA", 5) == 0) {
+        while(fgets(ligne, sizeof(ligne), f2) && strncmp(ligne, ".CODE", 5) != 0){
             Instruction *instr = parse_data_instruction(ligne, PR->memory_locations, &ad_cour);
             PR->data_instructions[PR->data_count++] = instr;
         }
-        if (c != 0) {
+    }
+    if (strncmp(ligne, ".CODE", 5) == 0){
+        while(fgets(ligne, sizeof(ligne), f2)){
             Instruction *instr = parse_code_instruction(ligne, PR->labels, code_ligne_cour);
             PR->code_instructions[PR->code_count++] = instr;
             code_ligne_cour++;
         }
     }
+        
+    
     fclose(f2); 
 
     return PR; 
