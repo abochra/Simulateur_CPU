@@ -118,7 +118,36 @@ void* load(MemoryHandler *handler, const char *segment_name, int pos){
     return handler->memory[segment->start + pos];  //Retourne la donnée stockée à la position réelle c'est à dire là ou le segment commence plus la position du segment
 }
 
-void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_count);
+void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_count){
+    // On vérifie les arguments de la fonction
+    if (!cpu || !data_instructions || !cpu->memory_handler){
+        return;
+    }
+
+    // Calcul de l'espace nécessaire au stockage des variables
+    int taille = 0;
+    for (int i=0; i < data_count; i++){
+        char *values = data_instructions[i]->operand2;  // Liste des valeurs de operand2
+        int nb_elt = 1;  // Nombre d'éléments (1 par défaut)
+
+        // Compter les éléments
+        for (char *p = values; *p; p++) {
+            if (*p == ',') nb_elt++;
+        }
+
+        taille += nb_elt;
+    }
+
+    // Déclaration d'un segment DS dans le memory handler
+    if (create_segment(cpu->memory_handler, "DS", 0,taille) == 0){
+        printf("Déclaration du segment a échoué\n");
+        return;
+    }
+
+    // Remplissage du segment de données avec les valeurs déclarées dans la section .DATA
+    
+
+}
 
 void print_data_segment(CPU *cpu);
 
