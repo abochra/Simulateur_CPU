@@ -58,14 +58,27 @@ Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code
     char* operand2 = NULL; // facultative 
 
     if(strchr(tmp, ':') != NULL){  //Cherche si on retrouve un ":" dans la ligne : donc on a un label
-        char *label = strchr(tmp, ':');
+        char *label = strtok(tmp, ":");
         int ins = hashmap_insert(labels, label, (void *)(long)code_count); // on ajoute cette etiquette a labels
         if (ins == 0) printf("non inserée, table pleine\n");
+        mnemonic = strdup(strtok(NULL, " "));
+        operand1 = strdup(strtok(NULL, ","));
+        operand2 = strtok(NULL, ",");
+        if (operand2 && strcmp(operand2, "") != 0){
+            operand2 = strdup(operand2);
+        }
+    }else{
+        mnemonic = strdup(strtok(tmp, " "));
+        operand1 = strtok(NULL, ",");
+        if (operand1 && strcmp(operand1, "") != 0){
+            operand1 = strdup(operand1);
+        }
+        operand2 = strtok(NULL, ",");
+        if (operand2 && strcmp(operand2, "") != 0){
+            operand2 = strdup(operand2);
+        }
     }
-    mnemonic = strdup(strtok(tmp, " "));
-    operand1 = strdup(strtok(tmp, ","));
-    operand2 = strdup(strtok(tmp, ""));
-
+    free(tmp);
     // la nouvelle instruction
     Instruction *instr = (Instruction *)malloc(sizeof(Instruction));
     if (!instr) return NULL;
@@ -181,6 +194,6 @@ void free_parser_PR(ParserResult *PR){
         free(PR->data_instructions);
     }
     if (PR->labels != NULL) hashmap_destroy(PR->labels);
-    if (PR->memory_locations != NULL) free(PR->memory_locations);
+    if (PR->memory_locations != NULL) hashmap_destroy(PR->memory_locations);
     free(PR);
 }

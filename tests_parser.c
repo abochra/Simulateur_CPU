@@ -60,13 +60,13 @@ int main() {
                 t->operand1, 
                 t->operand2 ? t->operand2 : "NULL");
              }
-        //free(t)
+        free_instruction(t);
     }
 
     HashMap* label = hashmap_create(); 
     int code_count = 0; 
 
-    char* l[] = {"START: MOV AX, BX","JMP NEXT", "NEXT: ADD AX, 1", "HLT" };
+    char* l[] = {"START: MOV AX,BX","JMP NEXT", "NEXT: ADD AX,1", "HLT" };
     printf("\ntest parser_code_instruction\n"); 
     for (int i = 0; i < 4; i++) {
         Instruction* c = parse_code_instruction(l[i], label, code_count); 
@@ -78,7 +78,7 @@ int main() {
 
         }
         code_count++; 
-        //free(c)
+        free_instruction(c);
 
     } 
     printf("\n=== Contenu du HashMap labels ===\n");
@@ -87,42 +87,11 @@ int main() {
             printf("Key: %s, Value: %ld\n", label->table[i].key, (long)label->table[i].value);
         }
     }
-
-    // const char *filename = "test.asm";
-
- 
-    // ParserResult *result = parse(filename);
-
-    // if (!result) {
-    //     printf("ERREUR LORS DU PARSE..\n");
-    // }
-
-    // printf("nombre de  data instructions: %d\n", result->data_count);
-    // for (int i = 0; i < result->data_count; i++) {
-    //     print_instruction(result->data_instructions[i]); 
-    // }
-
-    /*
-    printf("\n--- Contenu de memory_locations ---\n");
-    for (int i = 0; i < memory_locations->size; i++) {
-        if ((memory_locations->table[i]).key != NULL) {  // Si une clé est présente
-            int value = (int )(long)((memory_locations->table[i]).value);
-            printf("%s -> %d\n", (memory_locations->table[i]).key, value);
-        }
-    }*/
- /*
-    ParserResult *new_parse = parse ("parser_exemple.txt");
-    free_parser_result(new_parse);
-    
-    free_instruction(instr1);
-    free_instruction(instr2);
-    free_instruction(instr3);
-    free_instruction(instr4);
-    hashmap_destroy(memory_locations);*/
     ParserResult* pr = parse("parser_exemple.txt"); 
     afficher_instructions(pr);
     afficher_labels(pr);
-
+    hashmap_destroy(label);
+    hashmap_destroy(memory_locations);
     free_parser_PR(pr); 
     return 0;
 }
