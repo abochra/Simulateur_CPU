@@ -8,9 +8,9 @@
 #include "parser.h"
 
 typedef struct{
-    MemoryHandler* memory_handler;
-    HashMap *context;
-    HashMap *constant_pool;
+    MemoryHandler* memory_handler;  // Gestionnaire de mémoire
+    HashMap *context;               // Registres (AX, BX, CX, DX)
+    HashMap *constant_pool;         // Table de hachage pour stocker les valeurs immédiates
 }CPU;
 
 CPU *cpu_init(int memory_size);

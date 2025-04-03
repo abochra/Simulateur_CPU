@@ -123,10 +123,11 @@ void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_coun
     if (!cpu || !data_instructions || !cpu->memory_handler){
         return;
     }
+    MemoryHandler *handler = cpu->memory_handler;
 
     // Calcul de l'espace nécessaire au stockage des variables
     int taille = 0;
-    for (int i=0; i < data_count; i++){
+    for (int i = 0; i < data_count; i++){
         char *values = data_instructions[i]->operand2;  // Liste des valeurs de operand2
         int nb_elt = 1;  // Nombre d'éléments (1 par défaut)
 
@@ -139,13 +140,23 @@ void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_coun
     }
 
     // Déclaration d'un segment DS dans le memory handler
-    if (create_segment(cpu->memory_handler, "DS", 0,taille) == 0){
+    if (create_segment(handler, "DS", 0, taille) == 0){
         printf("Déclaration du segment a échoué\n");
         return;
     }
 
     // Remplissage du segment de données avec les valeurs déclarées dans la section .DATA
-    
+    int position = 0; // Position pour placer les pointeurs dans le tableau memory
+    for (int i = 0; i < data_count; i++){
+        char *valeur = strtok(data_instructions[i]->operand2, ",");
+        while (valeur){
+            int* pointeur_valeur = malloc(sizeof(int));
+            *pointeur_valeur = atoi(valeur);
+            handler->memory[position] = pointeur_valeur;
+            position++;
+            valeur = strtok(NULL, ",");
+        }
+    }
 
 }
 

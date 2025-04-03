@@ -21,7 +21,10 @@ MemoryHandler *memory_init(int size) {
     seg->size = size;
     seg->next = NULL;
     // Initialiser le gestionnaire de memoire
-    memo->memory = NULL; 
+    memo->memory = (void **)malloc(size*sizeof(void *)); 
+    for (int j=0; j < size; j++){
+        memo->memory[j] = NULL;
+    }
     memo->total_size = size;
     memo->free_list = seg;
     memo->allocated = hashmap_create();
