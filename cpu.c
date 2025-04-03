@@ -95,7 +95,28 @@ void* store(MemoryHandler *handler, const char *segment_name, int pos, void *dat
     return handler->memory[bonne_position];
 }
 
-void* load(MemoryHandler *handler, const char *segment_name, int pos);
+void* load(MemoryHandler *handler, const char *segment_name, int pos){
+    //On vérifie les arguments de la fonction
+    if (!handler || !segment_name){
+        return NULL;
+    }
+
+    //On vérifie que segment_name est bien dans la table de hachage allocated du handler
+    Segment *segment = (Segment *)hashmap_get(handler->allocated, segment_name);
+
+    if (!segment){   //Si le segment ne se trouve pas dans la table de hachage 
+        printf("Le segment %s non trouvé\n", segment_name);
+        return NULL;
+    }
+
+    //On vérifie que pos ne dépasse pas la taille du segment
+    if (pos >= segment->size){
+        printf("Position %d dépasse la taille du segment %s\n", pos, segment_name);
+        return NULL;
+    }
+
+    return handler->memory[segment->start + pos];  //Retourne la donnée stockée à la position réelle c'est à dire là ou le segment commence plus la position du segment
+}
 
 void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_count);
 

@@ -7,7 +7,9 @@ int main(){
     create_segment(new->memory_handler, "test", 200, 100);
     int valeur = 37;
     store(new->memory_handler, "code", 50, &valeur);
-    cpu_destroy(new);
     
+    load(new->memory_handler, "code", 50);
+
+    cpu_destroy(new);
     return 0;
 }
