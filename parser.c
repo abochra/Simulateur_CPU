@@ -81,7 +81,7 @@ Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code
         }
     }
     free(tmp);  //On libère la mémoire utilisée pour stocker la ligne temporairement
-    
+
     // On crée la nouvelle instruction
     Instruction *instr = (Instruction *)malloc(sizeof(Instruction));
     if (!instr) return NULL;
@@ -157,8 +157,6 @@ ParserResult *parse(const char *filename) {
             code_ligne_cour++;
         }
     }
-        
-    
     fclose(f2); 
 
     return PR; 
