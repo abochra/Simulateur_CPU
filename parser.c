@@ -52,34 +52,37 @@ Instruction *parse_data_instruction(const char *ligne, HashMap *memory_locations
 Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code_count) {
     /*Analyse et stocke une ligne de la section .CODE.*/
     if (ligne == NULL) return NULL; 
-    char *tmp= strdup(ligne);
+    char *tmp= strdup(ligne);  //On crée une variable temporaire pour stocker notre ligne (pour ne pas travailler sur la ligne directement)
     char* mnemonic = NULL;
     char* operand1 = NULL;
     char* operand2 = NULL; // facultative 
 
     if(strchr(tmp, ':') != NULL){  //Cherche si on retrouve un ":" dans la ligne : donc on a un label
-        char *label = strtok(tmp, ":");
+        char *label = strtok(tmp, ":");  //Recupere le label et le stocke dans la variable label
         int ins = hashmap_insert(labels, label, (void *)(long)code_count); // on ajoute cette etiquette a labels
-        if (ins == 0) printf("non inserée, table pleine\n");
+        if (ins == 0) printf("Non inserée: table pleine\n"); //Erreur d'insertion
+
+        //On stocke chaque élément dans la variable qui lui correspond avec la fonction strtok qui cherche les délimiteurs qu'on lui met en paramètre (ici " " et ",")
         mnemonic = strdup(strtok(NULL, " "));
         operand1 = strdup(strtok(NULL, ","));
         operand2 = strtok(NULL, ",");
-        if (operand2 && strcmp(operand2, "") != 0){
+        if (operand2 && strcmp(operand2, "") != 0){   //Si operand2 existe bien, on alloue de la mémoire pour le stocker, sinon operand2 sera égal à NULL
             operand2 = strdup(operand2);
         }
     }else{
         mnemonic = strdup(strtok(tmp, " "));
         operand1 = strtok(NULL, ",");
-        if (operand1 && strcmp(operand1, "") != 0){
+        if (operand1 && strcmp(operand1, "") != 0){  //Si operand1 existe bien, on alloue de la mémoire pour le stocker, sinon operand1 sera égal à NULL
             operand1 = strdup(operand1);
         }
         operand2 = strtok(NULL, ",");
-        if (operand2 && strcmp(operand2, "") != 0){
+        if (operand2 && strcmp(operand2, "") != 0){  //Si operand2 existe bien, on alloue de la mémoire pour le stocker, sinon operand2 sera égal à NULL
             operand2 = strdup(operand2);
         }
     }
-    free(tmp);
-    // la nouvelle instruction
+    free(tmp);  //On libère la mémoire utilisée pour stocker la ligne temporairement
+    
+    // On crée la nouvelle instruction
     Instruction *instr = (Instruction *)malloc(sizeof(Instruction));
     if (!instr) return NULL;
     instr->mnemonic = mnemonic;   

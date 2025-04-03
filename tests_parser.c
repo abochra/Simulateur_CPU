@@ -9,7 +9,7 @@
 void afficher_instructions(ParserResult *pr) {
     /* affiche les instructions de pr */
 
-    printf("Instructions .DATA\n");
+    printf("\nInstructions .DATA\n");
 
     for (int i = 0; i < pr->data_count; i++) {
         Instruction *instr = pr->data_instructions[i];
@@ -46,12 +46,15 @@ void afficher_labels(ParserResult *pr) {
 }
 
 int main() {
+    ParserResult* pr = parse("parser_exemple.txt"); 
     HashMap *memory_locations = hashmap_create();
+    HashMap* label = hashmap_create(); 
     int adresse_courante = 0; 
-
+    int code_count = 0; 
+    char* l[] = {"START: MOV AX,BX","JMP NEXT", "NEXT: ADD AX,1", "HLT" };
     char* m[] = {"X DW 3", "y DB 4", "arr DB 5,6,7,8", "z DB 9"}; 
 
-    printf("test parser_data_instruction\n"); 
+    printf("Test parser_data_instruction\n"); 
     for (int i = 0; i < 4; i++) {
         Instruction* t = parse_data_instruction(m[i], memory_locations, &adresse_courante);
         if (t) {
@@ -62,12 +65,8 @@ int main() {
              }
         free_instruction(t);
     }
-
-    HashMap* label = hashmap_create(); 
-    int code_count = 0; 
-
-    char* l[] = {"START: MOV AX,BX","JMP NEXT", "NEXT: ADD AX,1", "HLT" };
-    printf("\ntest parser_code_instruction\n"); 
+    
+    printf("\nTest parser_code_instruction\n"); 
     for (int i = 0; i < 4; i++) {
         Instruction* c = parse_code_instruction(l[i], label, code_count); 
         if (c) {
@@ -79,17 +78,19 @@ int main() {
         }
         code_count++; 
         free_instruction(c);
-
     } 
+
     printf("\n=== Contenu du HashMap labels ===\n");
     for (int i = 0; i < label->size; i++) {
         if (label->table[i].key != NULL) {
             printf("Key: %s, Value: %ld\n", label->table[i].key, (long)label->table[i].value);
         }
     }
-    ParserResult* pr = parse("parser_exemple.txt"); 
+    
     afficher_instructions(pr);
     afficher_labels(pr);
+
+    //Liberation de la mémoire
     hashmap_destroy(label);
     hashmap_destroy(memory_locations);
     free_parser_PR(pr); 
