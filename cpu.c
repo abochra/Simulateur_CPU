@@ -165,15 +165,15 @@ void print_data_segment(CPU *cpu){
         printf("Le CPU ou le gestionnaire de mémoire est vide : rien à afficher\n");
         return;
     }
-    // Récupération du segment "DS" dans la table des segments alloués
+    // Récupération du segment DS dans la table de hachage des segments alloués
     Segment *ds_segment = (Segment*) hashmap_get(cpu->memory_handler->allocated, "DS");
 
-    if (ds_segment == NULL) {
-        printf("Le segment de données 'DS' n'existe pas.\n");
+    if (!ds_segment) {
+        printf("Le segment de données DS n'existe pas.\n");
         return;
     }
     
-    // Affichage du segment de données DS
+    // Affichage du contenu du segment de données DS
     int debut_segment = ds_segment->start;
     int taille_segment = ds_segment->size;
     MemoryHandler *handler = cpu->memory_handler;
@@ -182,10 +182,9 @@ void print_data_segment(CPU *cpu){
     printf("Taille : %d\n", taille_segment);
     printf("Contenu :\n");
 
-    for (int i = 0; i < taille_segment; i++) {
+    for (int i = 0; i < taille_segment; i++) {   // Parcours sur le tableau de pointeurs memory
         int *ptr = handler->memory[debut_segment + i];
-
-        if (ptr != NULL) {
+        if (ptr != NULL) {                       //Si la case contient un pointeur, on l'affiche
             printf(" [%d] => %d\n", debut_segment + i, *ptr);
         } else {
             printf(" [%d] => NULL\n", debut_segment + i);

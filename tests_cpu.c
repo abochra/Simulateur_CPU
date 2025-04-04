@@ -26,7 +26,7 @@ int main() {
     int *valeur3 = malloc(sizeof(int));
     *valeur3 = 128;
 
-    //Création d'un segment "code" avec 100 positions
+    //Création d'un segment "code"
     if (create_segment(cpu->memory_handler, "code", 150, 85) == 0) {
         printf("Erreur lors de la création du segment 'code'.\n");
         cpu_destroy(cpu);
@@ -73,19 +73,12 @@ int main() {
     // Test de la fonction allocate_variables
     allocate_variables(cpu, PR->data_instructions, PR->data_count);
 
-    // Tester le stockage des données allouées dans DS 
-    // char *segment_name = "DS";
-    // for (int j = 0; j < 6; j++) {
-    //     int *data = load(cpu->memory_handler, segment_name, j);
-    //     if (data != NULL) {
-    //         printf("Data à la position %d dans DS: %d\n", j, *data);
-    //     }
-    // }       
+    // Affiche le segment de données DS     
     print_data_segment(cpu);
+
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
     remove_segment(cpu->memory_handler, "DS");
-
     cpu_destroy(cpu);
     free_parser_PR(PR);
     
