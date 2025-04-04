@@ -77,7 +77,7 @@ int main() {
     print_data_segment(cpu);
 
     // Test de la fonction d'adressage immédiat
-    int *val = immediate_adressing(cpu, "42");
+    int *val = immediate_addressing(cpu, "42");
 
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");

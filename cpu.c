@@ -206,7 +206,7 @@ int matches(const char *pattern, const char *string){
     return result == 0;
 }
 
-void *immediate_adressing(CPU *cpu, const char *operand){
+void *immediate_addressing(CPU *cpu, const char *operand){
     // Vérification que l'opérande correspond à l'adressage immédiat (=> valeur numérique)
     int verif = matches("^[0-9]+$", operand);
 
@@ -228,3 +228,13 @@ void *immediate_adressing(CPU *cpu, const char *operand){
         }
     }
 }
+
+void *register_addressing(CPU *cpu, const char *operand);
+
+void *memory_direct_addressing(CPU *cpu, const char *operand);
+
+void *register_indirect_addressing(CPU *cpu, const char *operand);
+
+void handle_MOV(CPU *cpu, void *src, void *dest);
+
+void *resolve_addressing(CPU *cpu, const char *operand);
