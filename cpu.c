@@ -22,7 +22,6 @@ void cpu_destroy(CPU *cpu){
     if (cpu == NULL){ 
         return;
     }
-    
     if (cpu->memory_handler != NULL){
         //Liberation du tableau de pointeurs du gestionnaire de memoire
         if (cpu->memory_handler->memory != NULL){

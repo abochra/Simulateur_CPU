@@ -165,6 +165,5 @@ int remove_segment(MemoryHandler *handler, const char *name){
         seg_a_liberer->next = courant->next;   
         free(courant);                         //on libère l'espace libre individuel courant puisqu'on l'a ajouté au segment à libérer
     }
-
     return 1;
 }
