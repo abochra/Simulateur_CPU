@@ -74,14 +74,14 @@ int main() {
     allocate_variables(cpu, PR->data_instructions, PR->data_count);
 
     // Tester le stockage des données allouées dans DS 
-    char *segment_name = "DS";
-    for (int j = 0; j < 6; j++) {
-        int *data = load(cpu->memory_handler, segment_name, j);
-        if (data != NULL) {
-            printf("Data à la position %d dans DS: %d\n", j, *data);
-        }
-    }       
-    
+    // char *segment_name = "DS";
+    // for (int j = 0; j < 6; j++) {
+    //     int *data = load(cpu->memory_handler, segment_name, j);
+    //     if (data != NULL) {
+    //         printf("Data à la position %d dans DS: %d\n", j, *data);
+    //     }
+    // }       
+    print_data_segment(cpu);
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
     remove_segment(cpu->memory_handler, "DS");

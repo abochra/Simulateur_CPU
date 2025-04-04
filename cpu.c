@@ -159,7 +159,41 @@ void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_coun
 
 }
 
-void print_data_segment(CPU *cpu);
+void print_data_segment(CPU *cpu){
+    // Vérification des arguments
+    if (!cpu || !cpu->memory_handler || !cpu->memory_handler->allocated){
+        printf("Le CPU ou le gestionnaire de mémoire est vide : rien à afficher\n");
+        return;
+    }
+    // Récupération du segment "DS" dans la table des segments alloués
+    Segment *ds_segment = (Segment*) hashmap_get(cpu->memory_handler->allocated, "DS");
+
+    if (ds_segment == NULL) {
+        printf("Le segment de données 'DS' n'existe pas.\n");
+        return;
+    }
+    
+    // Affichage du segment de données DS
+    int debut_segment = ds_segment->start;
+    int taille_segment = ds_segment->size;
+    MemoryHandler *handler = cpu->memory_handler;
+    printf("=== CONTENU DU SEGMENT DE DONNÉES (DS) ===\n");
+    printf("Adresse de départ : %d\n", debut_segment);
+    printf("Taille : %d\n", taille_segment);
+    printf("Contenu :\n");
+
+    for (int i = 0; i < taille_segment; i++) {
+        int *ptr = handler->memory[debut_segment + i];
+
+        if (ptr != NULL) {
+            printf(" [%d] => %d\n", debut_segment + i, *ptr);
+        } else {
+            printf(" [%d] => NULL\n", debut_segment + i);
+        }
+    }
+
+    printf("==========================================\n");
+}
 
 int matches(const char *pattern, const char *string){
     regex_t regex;
