@@ -76,11 +76,15 @@ int main() {
     // Affiche le segment de données DS     
     print_data_segment(cpu);
 
+    // Test de la fonction d'adressage immédiat
+    int *val = immediate_adressing(cpu, "42");
+
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
     remove_segment(cpu->memory_handler, "DS");
     cpu_destroy(cpu);
     free_parser_PR(PR);
+    free(val);
     
     return 0;
 }

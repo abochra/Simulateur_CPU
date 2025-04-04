@@ -10,6 +10,5 @@ nous concentrant sur un ensemble r´eduit de registres et de modes d’adressage
 ## Exercice 2 : Gestion dynamique de la mémoire 
 
 ## A faire :
-- Faire questions 5 et 6 de l'exercice 4
-- Faire questions 2 à 8 de l'exercice 5
+- Faire questions 3 à 8 de l'exercice 5
 - Faire questions 1 à 7 de l'exercice 6
