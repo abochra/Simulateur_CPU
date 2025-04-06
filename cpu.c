@@ -264,7 +264,23 @@ void *memory_direct_addressing(CPU *cpu, const char *operand) {
     }
 
     else {
+        // Extraire le nombre (qui est une adresse) depuis l’op
+            // -> copier les caractères entre crochets dans une nouvelle chaîne puis utiliser atoi() dessus
+        char tmp[25];  // buffer temporaire
+        strncpy(tmp, operand + 1, strlen(operand) - 2); // [ ... '\0' ]
+        tmp[strlen(operand) - 2] = '\0';
+        int addr = atoi(tmp);
 
+        // accéder à la valeur stockée à cette adresse dans le segment de données ("DS")
+        void* val = load(cpu->memory_handler, "DS", addr);
+
+        if (!val) {
+            printf("Adresse %d invalide ou non allouée dans le segment DS.\n", addr);
+            return NULL;
+        }
+
+        return val;  // on retourne le pointeur vers la valeur
+        
     }
 }
 
