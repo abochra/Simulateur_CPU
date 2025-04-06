@@ -229,7 +229,29 @@ void *immediate_addressing(CPU *cpu, const char *operand){
     }
 }
 
-void *register_addressing(CPU *cpu, const char *operand);
+void *register_addressing(CPU *cpu, const char *operand) {
+    /* addressage par registre "AX", "BX"…) */
+    // Vérifier si l’opérande est un nom de registre valide (regex)
+    int verif = matches("^AX$|^BX$|^CX$|^DX$", operand);
+
+    if (!verif) {
+        printf("L'opérande %s ne correspond pas au mode de l'adressage immédiat\n", operand);
+        return NULL;
+    }
+    else {
+        //Vérifier que ce registre est bien présent dans CPU (context)
+        void *presence = hashmap_get(cpu->context, operand);
+        
+        if (!presence) {
+            printf("Le registre %s n'existe pas dans le contexte du CPU\n", operand);
+            return NULL;
+        }
+        else {
+            return presence; 
+        }
+    }
+
+}
 
 void *memory_direct_addressing(CPU *cpu, const char *operand);
 
