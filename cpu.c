@@ -318,6 +318,36 @@ void *register_indirect_addressing(CPU *cpu, const char *operand) {
     return valeur;
 }
 
-void handle_MOV(CPU *cpu, void *src, void *dest);
+void handle_MOV(CPU *cpu, void *src, void *dest) {
+    /*simule l'instruction MOV, copie la valeur pointée par src dans ce que pointe dest.*/
+    /* pointeurs donc modifies directement la mémoire.*/
+
+    if (src == NULL || dest == NULL) {
+        printf("Erreur : pointeurs src ou dest sont NULL\n");
+        return;
+    }
+    
+    // Vérifier si src est un registre
+    void *src_val = NULL;
+    void *dest_val = NULL;
+
+    // Si l'opérande source est un registre
+    if (register_addressing(cpu, (const char *)src) != NULL) {
+        src_val = hashmap_get(cpu->context, (const char *)src);
+    }
+     // Si l'opérande destination est un registre
+     if (register_addressing(cpu, (const char *)dest) != NULL) {
+        dest_val = hashmap_get(cpu->context, (const char *)dest);
+    }
+
+    // Copier la valeur de src à dest
+    if (src_val != NULL && dest_val != NULL) {
+        memcpy(dest_val, src_val, sizeof(void *));  
+        printf("MOV - valeur copiée de %p vers %p\n", src_val, dest_val);
+    }
+    else {
+        printf("Erreur : pb avec la source ou la destination\n");
+    }
+}
 
 void *resolve_addressing(CPU *cpu, const char *operand);
