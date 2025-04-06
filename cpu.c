@@ -256,7 +256,7 @@ void *register_addressing(CPU *cpu, const char *operand) {
 void *memory_direct_addressing(CPU *cpu, const char *operand) {
     /* addressage direct */
     // vérifier si l'op est de type [nombre]
-    int verif = matches("^\[[0-9]+\]$", operand); 
+    int verif = matches("^\\[[0-9]+\\]$", operand); 
 
     if (!verif) {
         printf("L'opérande %s ne correspond pas au mode de l'adressage direct \n", operand);
@@ -288,6 +288,7 @@ void *register_indirect_addressing(CPU *cpu, const char *operand) {
     /* Adressage indirect par registre ("[AX]") */
     // Vérifie si l’opérande est de la forme "[REG]" reg dans {AX, BX, CX, DX}
     int verif = matches("^\\[(AX|BX|CX|DX)\\]$", operand);
+    
     if (!verif) {
         printf("L'opérande %s ne correspond pas au mode de l'adressage indirect par registre\n", operand);
         return NULL;
@@ -350,4 +351,35 @@ void handle_MOV(CPU *cpu, void *src, void *dest) {
     }
 }
 
-void *resolve_addressing(CPU *cpu, const char *operand);
+void *resolve_addressing(CPU *cpu, const char *operand) {
+    /*Résolution automatique de l’adressage*/
+    /*Prend une chaîne opérande (ex: "BX", "[AX]", etc.)
+    Tente successivement chaque mode d’adressage :
+        immédiat,par registre,direct,indirect par registre
+    Dès qu’un mode correspond, il appelle la bonne fonction et renvoie le pointeur*/
+
+    if (matches("^[0-9]+$", operand)) {
+        // Adressage immédiat 
+        return immediate_addressing(cpu, operand);
+    }
+
+    if (matches("^AX$|^BX$|^CX$|^DX$", operand)) {
+        // Adressage par registre 
+        return register_addressing(cpu, operand);
+    }
+
+    if (matches("^\\[[0-9]+\\]$", operand)) {
+        // Adressage direct par mémoire 
+        return memory_direct_addressing(cpu, operand);
+    }
+
+    if (matches("^\\[[A-Z]{2}\\]$", operand)) {
+        // Adressage indirect par registre 
+        return register_indirect_addressing(cpu, operand);
+    }
+
+    // aucun ne correspond
+    printf("l'opérande '%s' ne correspond à aucun mode d'adressage\n", operand);
+    return NULL;
+
+}
