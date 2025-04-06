@@ -284,7 +284,39 @@ void *memory_direct_addressing(CPU *cpu, const char *operand) {
     }
 }
 
-void *register_indirect_addressing(CPU *cpu, const char *operand);
+void *register_indirect_addressing(CPU *cpu, const char *operand) {
+    /* Adressage indirect par registre ("[AX]") */
+    // Vérifie si l’opérande est de la forme "[REG]" reg dans {AX, BX, CX, DX}
+    int verif = matches("^\\[(AX|BX|CX|DX)\\]$", operand);
+    if (!verif) {
+        printf("L'opérande %s ne correspond pas au mode de l'adressage indirect par registre\n", operand);
+        return NULL;
+    }
+
+    // Extrait le nom du registre
+    char tmp[3];
+    strncpy(tmp, operand + 1, 2);  // Copie 3 caractères après le premier crochet '['
+    tmp[2] = '\0';
+
+    void *val = hashmap_get(cpu->context, tmp);
+    if (!val) {
+        printf("Le registre %s n'est pas valide ou n'a pas été initialisé.\n", tmp);
+        return NULL;
+    }
+
+    // Récupère la valeur contenue dans ce registre (ça devient l’adresse)
+    int addresse = *((int *)val);
+
+    // Accède à la mémoire à cette adresse, et renvoie un pointeur vers la valeur
+    void* valeur = load(cpu->memory_handler, "DS", addresse);
+
+    if (!valeur) {
+        printf("Adresse %d invalide ou non allouée dans le segment DS.\n", addresse);
+        return NULL;
+    }
+
+    return valeur;
+}
 
 void handle_MOV(CPU *cpu, void *src, void *dest);
 
