@@ -657,3 +657,43 @@ Instruction* fetch_next_instruction(CPU *cpu) {
 
     return instr_suiv; 
 }
+
+int run_program(CPU *cpu) {
+    /*exécute un programme préalablement chargé dans le CPU en mode pas à pas 
+    (boucle d’exécution d’un programme avec affichage et contrôle utilisateur)
+    NB : Pour une meilleure expérience, l’utilisateur doit pouvoir appuyer sur la touche 
+    ”Entrée” pour exécuter l’instruction suivante et sur ”q” pour quitter l’exécution.
+    */
+    if (!cpu) {
+        fprintf(stderr, "Erreur: CPU \n");
+        return -1;
+    }
+
+    // afficher l’état initial du CPU (segment de données, registres)
+    printf("État initial du CPU :\n");
+    print_data_segment(cpu);
+
+    // tant que pg pas fini:  exécuter les instructions séquentiellement (en permettant à l’utilisateur de contrôler le déroulement),
+        // attendre une entrée utilisateur : Entrée = exécuter, q = quitter; Appeler fetch_next_instruction; Exécuter l’instruction
+    while (1) {
+        printf("\nAppuyez sur Entrée pour exécuter la prochaine instruction ou 'q' pour quitter : ");
+        char input = getchar();
+        if (input == 'q') {
+            printf("Exécution interrompue\n");
+            break;
+        }
+        Instruction *instr = fetch_next_instruction(cpu);
+        if (!instr) {
+            printf("Fin du programme\n");
+            break;
+        }
+        printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2);
+        execute_instruction(cpu, instr);
+    }
+
+    // afficher l’état final du CPU à la fin de l’exécution
+    printf("\nÉtat final du CPU :\n");
+    print_data_segment(cpu);
+
+    return 0; 
+}
