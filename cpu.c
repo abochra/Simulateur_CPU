@@ -534,3 +534,71 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
     // Initialiser le registre IP à 0 dans le context 
     hashmap_insert(cpu->context, "IP", 0); 
 }   
+
+int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
+    /*généralise la fonction handle MOV en permettant d’exécuter une instruction
+dans le CPU en fonction de son mnémonique
+Gérer différentes instructions machine :
+    MOV, ADD, CMP, JMP, JZ, JNZ, HALT
+*/
+// MOV : récupérer la valeur de src, la mettre dans dest
+// ADD : dest = dest + src
+// CMP : calculer dst - src, puis : ZF = 1 si égalité, SF = 1 si résultat < 0
+// JMP : IP = address
+// JZ : si ZF == 1, alors sauter
+// HALT : IP = code_size
+    if (!cpu || !instr) {
+        return -1;  
+    }
+
+    // Récupérer les registres du CPU via le context
+    int *IP = (int *)hashmap_get(cpu->context, "IP");  
+
+    if (strcmp(instr->mnemonic, "MOV") == 0) {
+        // MOV dst, src : transfert de src vers dst
+        *((int *)dest) = *((int *)src);  
+
+    } 
+    else if (strcmp(instr->mnemonic, "ADD") == 0) {
+        // ADD dst, src : additionne src et dst, puis stocke le résultat dans dst
+        *((int *)dest) += *((int *)src);  // dst = dst + src
+    } 
+    else if (strcmp(instr->mnemonic, "CMP") == 0) {
+        // CMP dst, src : effectue une soustraction logique dst - src
+        int result = *((int *)dest) - *((int *)src);
+        if ((int*)dest == (int*)src) hashmap_insert(cpu->context, "ZF", 1);
+        else if ((int*)dest < (int*)src) hashmap_insert(cpu->context, "SF", 1);
+    } 
+    // ensuite  on utilise que src car c l'adresse vers laquelle on veut sauter
+    else if (strcmp(instr->mnemonic, "JMP") == 0) {
+        // JMP address : change le flux d'exécution, IP <- address
+        *IP = *((int *)src);  
+
+    } 
+    else if (strcmp(instr->mnemonic, "JZ") == 0) {
+        // JZ address : branchement conditionnel si ZF = 1, alors IP <- address
+        if ((int*)hashmap_get(cpu->context, "ZF") == 1) {
+            *IP = *((int *)src);  
+        }
+
+    } 
+    else if (strcmp(instr->mnemonic, "JNZ") == 0) {
+        // JNZ address : branchement conditionnel si ZF = 0, alors IP <- address
+        if ((int*)hashmap_get(cpu->context, "ZF") == 0) {
+            *IP = *((int *)src);  
+        }
+    } 
+    else if (strcmp(instr->mnemonic, "HALT") == 0) {
+        // HALT : termine l'exécution, IP <- fin du segment de code
+        *IP = cpu->context->size;  // Fin de l'exécution du programme
+
+    } 
+    else {
+        return -1;  // Instruction non reconnue
+    }
+
+    // maj valeur de l'IP dans le contexte
+    hashmap_insert(cpu->context, "IP", (void *)IP);
+
+    return 0;  // succès
+}
