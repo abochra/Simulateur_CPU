@@ -10,6 +10,7 @@ CPU *cpu_init(int memory_size){
     
     //Création d'une table de hachage contenant les registres généraux 
     new_cpu->context = hashmap_create();
+
     hashmap_insert(new_cpu->context, "AX", 0);
     hashmap_insert(new_cpu->context, "BX", 0);
     hashmap_insert(new_cpu->context, "CX", 0);
@@ -20,6 +21,21 @@ CPU *cpu_init(int memory_size){
     hashmap_insert(new_cpu->context, "IP",0);
     hashmap_insert(new_cpu->context, "ZF",0);
     hashmap_insert(new_cpu->context, "SF",0);
+
+    
+    int SP = memory_size - sizeof(int);  // SP pointe sur le sommet de la pile
+    int BP = memory_size;  // BP pointe sur la base de la pile
+    hashmap_insert(new_cpu->context, "SP", SP);
+    hashmap_insert(new_cpu->context, "BP", BP);
+    Segment *stack_segment = (Segment *)malloc(sizeof(Segment));
+    stack_segment->size = 128;  // Taille fixe du segment de pile
+    stack_segment->start = SP - stack_segment->size;  // Position sous le segment de données
+    stack_segment->next = NULL;
+
+    new_cpu->memory_handler->total_size += stack_segment->size; // maj taille
+
+    // Ajout du segment de pile à la gestion mémoire
+    hashmap_insert(new_cpu->memory_handler->allocated, "SS", (void *)stack_segment);
 
     return new_cpu;
 }
