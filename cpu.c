@@ -622,3 +622,38 @@ int execute_instruction(CPU *cpu, Instruction *instr) {
     return handle_instruction(cpu, instr, src, dest);
 }
 
+Instruction* fetch_next_instruction(CPU *cpu) {
+    /*récupère l’instruction suivante dans le segment de codes et 
+    incrémente le pointeur d’instruction (IP)
+    */
+    if (!cpu || !cpu->context || !cpu->memory_handler || !cpu->memory_handler->allocated) {
+        fprintf(stderr, "Erreur: Paramètres invalides\n");
+        return NULL;
+    }
+
+    // vérifier que le registre IP et le segment "CS" existent
+    int *ip = (int*)hashmap_get(cpu->context, "IP");
+    if (!ip) {
+        fprintf(stderr, "Erreur: Registre IP n'existe pas \n");
+        return NULL;
+    }
+    Segment *code_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "CS");
+    if (!code_segment) {
+        fprintf(stderr, "Erreur: Segment de code (CS) n'existe pas \n");
+        return NULL;
+    }
+
+    // l’IP est dans les limites valides
+    if (*ip >= code_segment->start + code_segment->size) {
+        fprintf(stderr, "Erreur: IP dépasse la taille du segment de code \n");
+        return NULL;
+    }
+
+    // charger l’instruction depuis la mémoire 
+    Instruction *instr_suiv = (Instruction *)(code_segment->start + *ip); // adresse de l'instr suivante 
+
+    // incrémenter le registre IP
+    *ip += sizeof(Instruction); // pointer vers instr suiv (donc incrémente de la taille d'une instruction)
+
+    return instr_suiv; 
+}
