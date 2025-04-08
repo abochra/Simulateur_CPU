@@ -194,6 +194,8 @@ void print_data_segment(CPU *cpu){
     printf("==========================================\n");
 }
 
+/*------------------------------------------------------------------------------------------------------*/
+
 int matches(const char *pattern, const char *string){
     regex_t regex;
     int result = regcomp(&regex, pattern, REG_EXTENDED);
@@ -382,4 +384,104 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
     printf("l'opérande '%s' ne correspond à aucun mode d'adressage\n", operand);
     return NULL;
 
+}
+
+
+/*--------------------------------------------------------------------------------------*/
+
+char *trim(char *str) {
+    /*traitement des espaces, tabulations etc*/
+    // Supprimer les espaces, tabulations, retours ligne au début
+    while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\r') {
+        str++;
+    }
+    // Supprimer les espaces, tabulations, retours ligne à la fin
+    char *end = str + strlen(str) - 1;
+    while (end > str && (*end == ' ' || *end == '\t' || *end == '\n' || *end == '\r')) {
+        *end = '\0';
+        end--;
+    }
+    return str;
+}
+
+int search_and_replace(char **str, HashMap *values) {
+    /*Dans une chaîne de caractères (*str), remplacer chaque mot-clé (clé du hashmap) par sa valeur (valeur du hashmap)*/
+    if (!str || !*str || !values) return 0;
+    int replaced = 0;
+    char *input = *str;
+    // Parcours de toutes les clés dans la table de hachage
+    for (int i = 0; i < values->size; i++) {
+        if (values->table[i].key && values->table[i].key != (void *)-1) {
+            char *key = values->table[i].key;
+            int value = (int)(long)values->table[i].value;
+
+            // Recherche d'une occurrence du mot-clé dans la chaîne
+            char *substr = strstr(input, key);
+            if (substr) {
+                // Construction de la chaîne de remplacement
+                char replacement[64];
+                snprintf(replacement, sizeof(replacement), "%d", value);
+
+                // Calcul des longueurs
+                int key_len = strlen(key);
+                int repl_len = strlen(replacement);
+                int remain_len = strlen(substr + key_len);
+
+                // Création d'une nouvelle chaîne avec la substitution
+                char *new_str = (char *)malloc(strlen(input) - key_len + repl_len + 1);
+                strncpy(new_str, input, substr - input);
+                new_str[substr - input] = '\0';
+                strcat(new_str, replacement);
+                strcat(new_str, substr + key_len);
+
+                // libération et Mise à jour de la chaîne d'entrée
+                free(input);
+                *str = new_str;
+                input = new_str;
+
+                replaced = 1;
+            }
+        }
+    }
+    // Nettoyage de la chaîne finale
+    if (replaced) {
+        char *trimmed = trim(input);
+        if (trimmed != input) {
+            memmove(input, trimmed, strlen(trimmed) + 1);
+        }
+    }
+
+    return replaced;
+}
+
+int resolve_constants(ParserResult *result) {
+    /*remplace les noms de variables (dans le code) par leur adresse dans le segment de données, 
+    et les labels par leur adresse dans le code
+    renvoie 0 si echec : pas de modif, et sinon 1
+    */
+
+    if (!result || !result->code_instructions) return 0;
+
+    // parcourir toutes instructions dans code_instructions de result 
+    int modif = 0; // indique si il y a eu modification
+    for (int i = 0; i < result->code_count; i++) {
+        Instruction* cour = result->code_instructions[i]; // instr courante
+        // pr chq instr : appeler searche_and_replace sur chaque champs de l'instr -> mémoire puis les labels 
+        // noms de variables 
+        if (search_and_replace(&(cour->operand1), result->memory_locations)) {
+            modif = 1; 
+        }
+        if (search_and_replace(&(cour->operand2), result->memory_locations)) {
+            modif = 1; 
+        }
+        // noms des labels 
+        if (search_and_replace(&(cour->operand1), result->labels)) {
+            modif = 1; 
+        }
+        if (search_and_replace(&(cour->operand2), result->labels)) {
+            modif = 1; 
+        }
+    }
+    //on ne touche pas à mnemonic car contient nom de l'instruction 
+    return modif; 
 }
