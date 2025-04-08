@@ -25,6 +25,8 @@ void allocate_variables(CPU *cpu, Instruction** data_instructions, int data_coun
 
 void print_data_segment(CPU *cpu);
 
+/*---------------------------------------------------------------*/
+
 int matches(const char *pattern, const char *string);
 
 void *immediate_addressing(CPU *cpu, const char *operand);
@@ -38,5 +40,16 @@ void *register_indirect_addressing(CPU *cpu, const char *operand);
 void handle_MOV(CPU *cpu, void *src, void *dest);
 
 void *resolve_addressing(CPU *cpu, const char *operand);
+
+/*---------------------------------------------------------------*/
+
+char *trim(char *str); 
+
+int search_and_replace(char **str, HashMap *values);
+
+int resolve_constants(ParserResult *result); 
+
+void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_count); 
+
 
 #endif

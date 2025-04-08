@@ -491,3 +491,46 @@ int resolve_constants(ParserResult *result) {
     //on ne touche pas à mnemonic car contient nom de l'instruction 
     return modif; 
 }
+
+void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_count) {
+    /* alloue et initialise le segment de codes (CS: code_segment)
+    instructions préalablement pré-traitées 
+    */
+
+    if (!cpu || !code_instructions) {
+        return; 
+    }
+
+    MemoryHandler* mem = cpu->memory_handler; 
+
+    // nouveau segmet pour le code et son initialisation
+    Segment* nv_s = (Segment*)malloc(sizeof(Segment)); 
+    nv_s->start = mem->total_size; 
+    nv_s->size = code_count * sizeof(Instruction*); 
+    nv_s->next = NULL; 
+
+    mem->total_size += nv_s->size; // nouvelle taille de la memoire totale
+
+    // ajt du segment aux segments alloués 
+    if (!mem->free_list) mem->free_list = nv_s; // 1er seg
+    else {
+        //insertion à la fin si deja des seg
+        Segment *temp = mem->free_list;
+        while (temp->next) {
+            temp = temp->next;
+        }
+        temp->next = nv_s;
+    }
+
+    // alloc et copie des instr dans la memoire 
+    void** code_segment = (void **)malloc(nv_s->size); 
+    for (int i = 0; i < code_count; i++) {
+        code_segment[i] = (void *)code_instructions[i]; 
+    }
+
+    // Ajouter le segment de code dans la table de hachage des segments alloués 
+    hashmap_insert(mem->allocated, "CS", (void *)nv_s);
+
+    // Initialiser le registre IP à 0 dans le context 
+    hashmap_insert(cpu->context, "IP", 0); 
+}   
