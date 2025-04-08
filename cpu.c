@@ -7,35 +7,61 @@
 CPU *cpu_init(int memory_size){
     CPU *new_cpu = (CPU *)malloc(sizeof(CPU));  //Allocation dynamique d'une structure CPU
     new_cpu->memory_handler = memory_init(memory_size);  //Initialisation du gestionnaire de memoire de taille memory_size
-    
+    if (!new_cpu->memory_handler){
+        free(new_cpu);
+        return NULL;
+    } 
+
     //Création d'une table de hachage contenant les registres généraux 
     new_cpu->context = hashmap_create();
-
-    hashmap_insert(new_cpu->context, "AX", 0);
-    hashmap_insert(new_cpu->context, "BX", 0);
-    hashmap_insert(new_cpu->context, "CX", 0);
-    hashmap_insert(new_cpu->context, "DX", 0);
+    if (!new_cpu->context){
+        free(new_cpu->memory_handler);
+        free(new_cpu);
+        return NULL;
+    }
+    int *ax = (int *)malloc(sizeof(int));
+    int *bx = (int *)malloc(sizeof(int));
+    int *cx = (int *)malloc(sizeof(int));
+    int *dx = (int *)malloc(sizeof(int));
+    int *ip = (int *)malloc(sizeof(int));
+    int *zf = (int *)malloc(sizeof(int));
+    int *sf = (int *)malloc(sizeof(int));
+    int *sp = (int *)malloc(sizeof(int));
+    int *bp = (int *)malloc(sizeof(int));
+    *ax = 0;
+    *bx = 0;
+    *cx = 0;
+    *dx = 0;
+    *ip = 0;
+    *zf = 0;
+    *sf = 0;
+    *sp = 0;
+    *bp = 0;
+    hashmap_insert(new_cpu->context, "AX", ax);
+    hashmap_insert(new_cpu->context, "BX", bx);
+    hashmap_insert(new_cpu->context, "CX", cx);
+    hashmap_insert(new_cpu->context, "DX", dx);
+    hashmap_insert(new_cpu->context, "IP", ip);
+    hashmap_insert(new_cpu->context, "ZF", zf);
+    hashmap_insert(new_cpu->context, "SF", sf);
+    hashmap_insert(new_cpu->context, "SP", sp);
+    hashmap_insert(new_cpu->context, "BP", bp);
 
     new_cpu->constant_pool = hashmap_create();
 
-    hashmap_insert(new_cpu->context, "IP",0);
-    hashmap_insert(new_cpu->context, "ZF",0);
-    hashmap_insert(new_cpu->context, "SF",0);
-
+    int stack_size = 128;
+    int start = ((new_cpu->memory_handler)->free_list)->start;
     
-    int SP = memory_size - sizeof(int);  // SP pointe sur le sommet de la pile
-    int BP = memory_size;  // BP pointe sur la base de la pile
-    hashmap_insert(new_cpu->context, "SP", SP);
-    hashmap_insert(new_cpu->context, "BP", BP);
-    Segment *stack_segment = (Segment *)malloc(sizeof(Segment));
-    stack_segment->size = 128;  // Taille fixe du segment de pile
-    stack_segment->start = SP - stack_segment->size;  // Position sous le segment de données
-    stack_segment->next = NULL;
+    create_segment(new_cpu->memory_handler, "SS", start, stack_size);
 
-    new_cpu->memory_handler->total_size += stack_segment->size; // maj taille
+    *sp = stack_size;
+    *bp = stack_size - 1;
+    new_cpu->memory_handler->total_size += stack_size; // maj taille
 
     // Ajout du segment de pile à la gestion mémoire
-    hashmap_insert(new_cpu->memory_handler->allocated, "SS", (void *)stack_segment);
+    int *ss = (int *)malloc(sizeof(int));
+    *ss = 0;
+    hashmap_insert(new_cpu->memory_handler->allocated, "SS", ss);
 
     return new_cpu;
 }
@@ -44,6 +70,30 @@ void cpu_destroy(CPU *cpu){
     if (cpu == NULL){ 
         return;
     }
+
+    //Liberation de la table de hachage context
+    if (cpu->context != NULL){
+        int *ax = hashmap_get(cpu->context, "AX");
+        int *bx = hashmap_get(cpu->context, "BX");
+        int *cx = hashmap_get(cpu->context, "CX");
+        int *dx = hashmap_get(cpu->context, "DX");
+        int *ip = hashmap_get(cpu->context, "IP");
+        int *zf = hashmap_get(cpu->context, "ZF");
+        int *sf = hashmap_get(cpu->context, "SF");
+        int *sp = hashmap_get(cpu->context, "SP");
+        int *bp = hashmap_get(cpu->context, "BP");
+        free(ax);
+        free(bx);
+        free(cx);
+        free(dx);
+        free(ip);
+        free(zf);
+        free(sf);
+        free(sp);
+        free(bp);
+        hashmap_destroy(cpu->context);
+    }
+
     if (cpu->memory_handler != NULL){
         //Liberation du tableau de pointeurs du gestionnaire de memoire
         if (cpu->memory_handler->memory != NULL){
@@ -70,11 +120,6 @@ void cpu_destroy(CPU *cpu){
         
         //Liberation du gestionnaire de memoire du cpu
         free(cpu->memory_handler);
-    }
-
-    //Liberation de la table de hachage context
-    if (cpu->context != NULL){
-        hashmap_destroy(cpu->context);
     }
 
     //Liberation de la table de hachage constant_pool
@@ -445,371 +490,371 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
 
 /*--------------------------------------------------------------------------------------*/
 
-char *trim(char *str) {
-    /*traitement des espaces, tabulations etc*/
-    // Supprimer les espaces, tabulations, retours ligne au début
-    while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\r') {
-        str++;
-    }
-    // Supprimer les espaces, tabulations, retours ligne à la fin
-    char *end = str + strlen(str) - 1;
-    while (end > str && (*end == ' ' || *end == '\t' || *end == '\n' || *end == '\r')) {
-        *end = '\0';
-        end--;
-    }
-    return str;
-}
+// char *trim(char *str) {
+//     /*traitement des espaces, tabulations etc*/
+//     // Supprimer les espaces, tabulations, retours ligne au début
+//     while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\r') {
+//         str++;
+//     }
+//     // Supprimer les espaces, tabulations, retours ligne à la fin
+//     char *end = str + strlen(str) - 1;
+//     while (end > str && (*end == ' ' || *end == '\t' || *end == '\n' || *end == '\r')) {
+//         *end = '\0';
+//         end--;
+//     }
+//     return str;
+// }
 
-int search_and_replace(char **str, HashMap *values) {
-    /*Dans une chaîne de caractères (*str), remplacer chaque mot-clé (clé du hashmap) par sa valeur (valeur du hashmap)*/
-    if (!str || !*str || !values) return 0;
-    int replaced = 0;
-    char *input = *str;
-    // Parcours de toutes les clés dans la table de hachage
-    for (int i = 0; i < values->size; i++) {
-        if (values->table[i].key && values->table[i].key != (void *)-1) {
-            char *key = values->table[i].key;
-            int value = (int)(long)values->table[i].value;
+// int search_and_replace(char **str, HashMap *values) {
+//     /*Dans une chaîne de caractères (*str), remplacer chaque mot-clé (clé du hashmap) par sa valeur (valeur du hashmap)*/
+//     if (!str || !*str || !values) return 0;
+//     int replaced = 0;
+//     char *input = *str;
+//     // Parcours de toutes les clés dans la table de hachage
+//     for (int i = 0; i < values->size; i++) {
+//         if (values->table[i].key && values->table[i].key != (void *)-1) {
+//             char *key = values->table[i].key;
+//             int value = (int)(long)values->table[i].value;
 
-            // Recherche d'une occurrence du mot-clé dans la chaîne
-            char *substr = strstr(input, key);
-            if (substr) {
-                // Construction de la chaîne de remplacement
-                char replacement[64];
-                snprintf(replacement, sizeof(replacement), "%d", value);
+//             // Recherche d'une occurrence du mot-clé dans la chaîne
+//             char *substr = strstr(input, key);
+//             if (substr) {
+//                 // Construction de la chaîne de remplacement
+//                 char replacement[64];
+//                 snprintf(replacement, sizeof(replacement), "%d", value);
 
-                // Calcul des longueurs
-                int key_len = strlen(key);
-                int repl_len = strlen(replacement);
-                int remain_len = strlen(substr + key_len);
+//                 // Calcul des longueurs
+//                 int key_len = strlen(key);
+//                 int repl_len = strlen(replacement);
+//                 // int remain_len = strlen(substr + key_len);
 
-                // Création d'une nouvelle chaîne avec la substitution
-                char *new_str = (char *)malloc(strlen(input) - key_len + repl_len + 1);
-                strncpy(new_str, input, substr - input);
-                new_str[substr - input] = '\0';
-                strcat(new_str, replacement);
-                strcat(new_str, substr + key_len);
+//                 // Création d'une nouvelle chaîne avec la substitution
+//                 char *new_str = (char *)malloc(strlen(input) - key_len + repl_len + 1);
+//                 strncpy(new_str, input, substr - input);
+//                 new_str[substr - input] = '\0';
+//                 strcat(new_str, replacement);
+//                 strcat(new_str, substr + key_len);
 
-                // libération et Mise à jour de la chaîne d'entrée
-                free(input);
-                *str = new_str;
-                input = new_str;
+//                 // libération et Mise à jour de la chaîne d'entrée
+//                 free(input);
+//                 *str = new_str;
+//                 input = new_str;
 
-                replaced = 1;
-            }
-        }
-    }
-    // Nettoyage de la chaîne finale
-    if (replaced) {
-        char *trimmed = trim(input);
-        if (trimmed != input) {
-            memmove(input, trimmed, strlen(trimmed) + 1);
-        }
-    }
+//                 replaced = 1;
+//             }
+//         }
+//     }
+//     // Nettoyage de la chaîne finale
+//     if (replaced) {
+//         char *trimmed = trim(input);
+//         if (trimmed != input) {
+//             memmove(input, trimmed, strlen(trimmed) + 1);
+//         }
+//     }
 
-    return replaced;
-}
+//     return replaced;
+// }
 
-int resolve_constants(ParserResult *result) {
-    /*remplace les noms de variables (dans le code) par leur adresse dans le segment de données, 
-    et les labels par leur adresse dans le code
-    renvoie 0 si echec : pas de modif, et sinon 1
-    */
+// int resolve_constants(ParserResult *result) {
+//     /*remplace les noms de variables (dans le code) par leur adresse dans le segment de données, 
+//     et les labels par leur adresse dans le code
+//     renvoie 0 si echec : pas de modif, et sinon 1
+//     */
 
-    if (!result || !result->code_instructions) return 0;
+//     if (!result || !result->code_instructions) return 0;
 
-    // parcourir toutes instructions dans code_instructions de result 
-    int modif = 0; // indique si il y a eu modification
-    for (int i = 0; i < result->code_count; i++) {
-        Instruction* cour = result->code_instructions[i]; // instr courante
-        // pr chq instr : appeler searche_and_replace sur chaque champs de l'instr -> mémoire puis les labels 
-        // noms de variables 
-        if (search_and_replace(&(cour->operand1), result->memory_locations)) {
-            modif = 1; 
-        }
-        if (search_and_replace(&(cour->operand2), result->memory_locations)) {
-            modif = 1; 
-        }
-        // noms des labels 
-        if (search_and_replace(&(cour->operand1), result->labels)) {
-            modif = 1; 
-        }
-        if (search_and_replace(&(cour->operand2), result->labels)) {
-            modif = 1; 
-        }
-    }
-    //on ne touche pas à mnemonic car contient nom de l'instruction 
-    return modif; 
-}
+//     // parcourir toutes instructions dans code_instructions de result 
+//     int modif = 0; // indique si il y a eu modification
+//     for (int i = 0; i < result->code_count; i++) {
+//         Instruction* cour = result->code_instructions[i]; // instr courante
+//         // pr chq instr : appeler searche_and_replace sur chaque champs de l'instr -> mémoire puis les labels 
+//         // noms de variables 
+//         if (search_and_replace(&(cour->operand1), result->memory_locations)) {
+//             modif = 1; 
+//         }
+//         if (search_and_replace(&(cour->operand2), result->memory_locations)) {
+//             modif = 1; 
+//         }
+//         // noms des labels 
+//         if (search_and_replace(&(cour->operand1), result->labels)) {
+//             modif = 1; 
+//         }
+//         if (search_and_replace(&(cour->operand2), result->labels)) {
+//             modif = 1; 
+//         }
+//     }
+//     //on ne touche pas à mnemonic car contient nom de l'instruction 
+//     return modif; 
+// }
 
-void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_count) {
-    /* alloue et initialise le segment de codes (CS: code_segment)
-    instructions préalablement pré-traitées 
-    */
+// void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_count) {
+//     /* alloue et initialise le segment de codes (CS: code_segment)
+//     instructions préalablement pré-traitées 
+//     */
 
-    if (!cpu || !code_instructions) {
-        return; 
-    }
+//     if (!cpu || !code_instructions) {
+//         return; 
+//     }
 
-    MemoryHandler* mem = cpu->memory_handler; 
+//     MemoryHandler* mem = cpu->memory_handler; 
 
-    // nouveau segmet pour le code et son initialisation
-    Segment* nv_s = (Segment*)malloc(sizeof(Segment)); 
-    nv_s->start = mem->total_size; 
-    nv_s->size = code_count * sizeof(Instruction*); 
-    nv_s->next = NULL; 
+//     // nouveau segmet pour le code et son initialisation
+//     Segment* nv_s = (Segment*)malloc(sizeof(Segment)); 
+//     nv_s->start = mem->total_size; 
+//     nv_s->size = code_count * sizeof(Instruction*); 
+//     nv_s->next = NULL; 
 
-    mem->total_size += nv_s->size; // nouvelle taille de la memoire totale
+//     mem->total_size += nv_s->size; // nouvelle taille de la memoire totale
 
-    // ajt du segment aux segments alloués 
-    if (!mem->free_list) mem->free_list = nv_s; // 1er seg
-    else {
-        //insertion à la fin si deja des seg
-        Segment *temp = mem->free_list;
-        while (temp->next) {
-            temp = temp->next;
-        }
-        temp->next = nv_s;
-    }
+//     // ajt du segment aux segments alloués 
+//     if (!mem->free_list) mem->free_list = nv_s; // 1er seg
+//     else {
+//         //insertion à la fin si deja des seg
+//         Segment *temp = mem->free_list;
+//         while (temp->next) {
+//             temp = temp->next;
+//         }
+//         temp->next = nv_s;
+//     }
 
-    // alloc et copie des instr dans la memoire 
-    void** code_segment = (void **)malloc(nv_s->size); 
-    for (int i = 0; i < code_count; i++) {
-        code_segment[i] = (void *)code_instructions[i]; 
-    }
+//     // alloc et copie des instr dans la memoire 
+//     void** code_segment = (void **)malloc(nv_s->size); 
+//     for (int i = 0; i < code_count; i++) {
+//         code_segment[i] = (void *)code_instructions[i]; 
+//     }
 
-    // Ajouter le segment de code dans la table de hachage des segments alloués 
-    hashmap_insert(mem->allocated, "CS", (void *)nv_s);
+//     // Ajouter le segment de code dans la table de hachage des segments alloués 
+//     hashmap_insert(mem->allocated, "CS", (void *)nv_s);
 
-    // Initialiser le registre IP à 0 dans le context 
-    hashmap_insert(cpu->context, "IP", 0); 
-}   
+//     // Initialiser le registre IP à 0 dans le context 
+//     hashmap_insert(cpu->context, "IP", 0); 
+// }   
 
-int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
-    /*généralise la fonction handle MOV en permettant d’exécuter une instruction
-dans le CPU en fonction de son mnémonique
-Gérer différentes instructions machine :
-    MOV, ADD, CMP, JMP, JZ, JNZ, HALT
-*/
-// MOV : récupérer la valeur de src, la mettre dans dest
-// ADD : dest = dest + src
-// CMP : calculer dst - src, puis : ZF = 1 si égalité, SF = 1 si résultat < 0
-// JMP : IP = address
-// JZ : si ZF == 1, alors sauter
-// HALT : IP = code_size
-    if (!cpu || !instr) {
-        return -1;  
-    }
+// int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
+//     /*généralise la fonction handle MOV en permettant d’exécuter une instruction
+// dans le CPU en fonction de son mnémonique
+// Gérer différentes instructions machine :
+//     MOV, ADD, CMP, JMP, JZ, JNZ, HALT
+// */
+// // MOV : récupérer la valeur de src, la mettre dans dest
+// // ADD : dest = dest + src
+// // CMP : calculer dst - src, puis : ZF = 1 si égalité, SF = 1 si résultat < 0
+// // JMP : IP = address
+// // JZ : si ZF == 1, alors sauter
+// // HALT : IP = code_size
+//     if (!cpu || !instr) {
+//         return -1;  
+//     }
 
-    // Récupérer les registres du CPU via le context
-    int *IP = (int *)hashmap_get(cpu->context, "IP");  
+//     // Récupérer les registres du CPU via le context
+//     int *IP = (int *)hashmap_get(cpu->context, "IP");  
 
-    if (strcmp(instr->mnemonic, "MOV") == 0) {
-        // MOV dst, src : transfert de src vers dst
-        *((int *)dest) = *((int *)src);  
+//     if (strcmp(instr->mnemonic, "MOV") == 0) {
+//         // MOV dst, src : transfert de src vers dst
+//         *((int *)dest) = *((int *)src);  
 
-    } 
-    else if (strcmp(instr->mnemonic, "ADD") == 0) {
-        // ADD dst, src : additionne src et dst, puis stocke le résultat dans dst
-        *((int *)dest) += *((int *)src);  // dst = dst + src
-    } 
-    else if (strcmp(instr->mnemonic, "CMP") == 0) {
-        // CMP dst, src : effectue une soustraction logique dst - src
-        int result = *((int *)dest) - *((int *)src);
-        if ((int*)dest == (int*)src) hashmap_insert(cpu->context, "ZF", 1);
-        else if ((int*)dest < (int*)src) hashmap_insert(cpu->context, "SF", 1);
-    } 
-    // ensuite  on utilise que src car c l'adresse vers laquelle on veut sauter
-    else if (strcmp(instr->mnemonic, "JMP") == 0) {
-        // JMP address : change le flux d'exécution, IP <- address
-        *IP = *((int *)src);  
+//     } 
+//     else if (strcmp(instr->mnemonic, "ADD") == 0) {
+//         // ADD dst, src : additionne src et dst, puis stocke le résultat dans dst
+//         *((int *)dest) += *((int *)src);  // dst = dst + src
+//     } 
+//     else if (strcmp(instr->mnemonic, "CMP") == 0) {
+//         // CMP dst, src : effectue une soustraction logique dst - src
+//         // int result = *((int *)dest) - *((int *)src);
+//         if ((int*)dest == (int*)src) hashmap_insert(cpu->context, "ZF", 1);
+//         else if ((int*)dest < (int*)src) hashmap_insert(cpu->context, "SF", 1);
+//     } 
+//     // ensuite  on utilise que src car c l'adresse vers laquelle on veut sauter
+//     else if (strcmp(instr->mnemonic, "JMP") == 0) {
+//         // JMP address : change le flux d'exécution, IP <- address
+//         *IP = *((int *)src);  
 
-    } 
-    else if (strcmp(instr->mnemonic, "JZ") == 0) {
-        // JZ address : branchement conditionnel si ZF = 1, alors IP <- address
-        if ((int*)hashmap_get(cpu->context, "ZF") == 1) {
-            *IP = *((int *)src);  
-        }
+//     } 
+//     else if (strcmp(instr->mnemonic, "JZ") == 0) {
+//         // JZ address : branchement conditionnel si ZF = 1, alors IP <- address
+//         if ((int*)hashmap_get(cpu->context, "ZF") == 1) {
+//             *IP = *((int *)src);  
+//         }
 
-    } 
-    else if (strcmp(instr->mnemonic, "JNZ") == 0) {
-        // JNZ address : branchement conditionnel si ZF = 0, alors IP <- address
-        if ((int*)hashmap_get(cpu->context, "ZF") == 0) {
-            *IP = *((int *)src);  
-        }
-    } 
-    else if (strcmp(instr->mnemonic, "HALT") == 0) {
-        // HALT : termine l'exécution, IP <- fin du segment de code
-        *IP = cpu->context->size;  // Fin de l'exécution du programme
+//     } 
+//     else if (strcmp(instr->mnemonic, "JNZ") == 0) {
+//         // JNZ address : branchement conditionnel si ZF = 0, alors IP <- address
+//         if ((int*)hashmap_get(cpu->context, "ZF") == 0) {
+//             *IP = *((int *)src);  
+//         }
+//     } 
+//     else if (strcmp(instr->mnemonic, "HALT") == 0) {
+//         // HALT : termine l'exécution, IP <- fin du segment de code
+//         *IP = cpu->context->size;  // Fin de l'exécution du programme
 
-    } 
-    else {
-        return -1;  // Instruction non reconnue
-    }
+//     } 
+//     else {
+//         return -1;  // Instruction non reconnue
+//     }
 
-    // maj valeur de l'IP dans le contexte
-    hashmap_insert(cpu->context, "IP", (void *)IP);
+//     // maj valeur de l'IP dans le contexte
+//     hashmap_insert(cpu->context, "IP", (void *)IP);
 
-    return 0;  // succès
-}
+//     return 0;  // succès
+// }
 
-int execute_instruction(CPU *cpu, Instruction *instr) {
-    /* permet de résoudre les adresses des opérandes en fonction du type d’adressage,
-     puis délègue l’exécution proprement dite à la fonction handle instruction
-    */
-    if (!cpu || !instr) {
-        return 0; 
-    }
+// int execute_instruction(CPU *cpu, Instruction *instr) {
+//     /* permet de résoudre les adresses des opérandes en fonction du type d’adressage,
+//      puis délègue l’exécution proprement dite à la fonction handle instruction
+//     */
+//     if (!cpu || !instr) {
+//         return 0; 
+//     }
 
-    // opérandes
-    void *src = NULL;
-    void *dest = NULL;
+//     // opérandes
+//     void *src = NULL;
+//     void *dest = NULL;
 
-    src = resolve_addressing(cpu, instr->operand1);
-    dest = resolve_addressing(cpu, instr->operand2); 
+//     src = resolve_addressing(cpu, instr->operand1);
+//     dest = resolve_addressing(cpu, instr->operand2); 
 
-    // exécution de l'instruction 
-    return handle_instruction(cpu, instr, src, dest);
-}
+//     // exécution de l'instruction 
+//     return handle_instruction(cpu, instr, src, dest);
+// }
 
-Instruction* fetch_next_instruction(CPU *cpu) {
-    /*récupère l’instruction suivante dans le segment de codes et 
-    incrémente le pointeur d’instruction (IP)
-    */
-    if (!cpu || !cpu->context || !cpu->memory_handler || !cpu->memory_handler->allocated) {
-        fprintf(stderr, "Erreur: Paramètres invalides\n");
-        return NULL;
-    }
+// Instruction* fetch_next_instruction(CPU *cpu) {
+//     /*récupère l’instruction suivante dans le segment de codes et 
+//     incrémente le pointeur d’instruction (IP)
+//     */
+//     if (!cpu || !cpu->context || !cpu->memory_handler || !cpu->memory_handler->allocated) {
+//         fprintf(stderr, "Erreur: Paramètres invalides\n");
+//         return NULL;
+//     }
 
-    // vérifier que le registre IP et le segment "CS" existent
-    int *ip = (int*)hashmap_get(cpu->context, "IP");
-    if (!ip) {
-        fprintf(stderr, "Erreur: Registre IP n'existe pas \n");
-        return NULL;
-    }
-    Segment *code_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "CS");
-    if (!code_segment) {
-        fprintf(stderr, "Erreur: Segment de code (CS) n'existe pas \n");
-        return NULL;
-    }
+//     // vérifier que le registre IP et le segment "CS" existent
+//     int *ip = (int*)hashmap_get(cpu->context, "IP");
+//     if (!ip) {
+//         fprintf(stderr, "Erreur: Registre IP n'existe pas \n");
+//         return NULL;
+//     }
+//     Segment *code_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "CS");
+//     if (!code_segment) {
+//         fprintf(stderr, "Erreur: Segment de code (CS) n'existe pas \n");
+//         return NULL;
+//     }
 
-    // l’IP est dans les limites valides
-    if (*ip >= code_segment->start + code_segment->size) {
-        fprintf(stderr, "Erreur: IP dépasse la taille du segment de code \n");
-        return NULL;
-    }
+//     // l’IP est dans les limites valides
+//     if (*ip >= code_segment->start + code_segment->size) {
+//         fprintf(stderr, "Erreur: IP dépasse la taille du segment de code \n");
+//         return NULL;
+//     }
 
-    // charger l’instruction depuis la mémoire 
-    Instruction *instr_suiv = (Instruction *)(code_segment->start + *ip); // adresse de l'instr suivante 
+//     // charger l’instruction depuis la mémoire 
+//     Instruction *instr_suiv = (Instruction *)(code_segment->start + *ip); // adresse de l'instr suivante 
 
-    // incrémenter le registre IP
-    *ip += sizeof(Instruction); // pointer vers instr suiv (donc incrémente de la taille d'une instruction)
+//     // incrémenter le registre IP
+//     *ip += sizeof(Instruction); // pointer vers instr suiv (donc incrémente de la taille d'une instruction)
 
-    return instr_suiv; 
-}
+//     return instr_suiv; 
+// }
 
-int run_program(CPU *cpu) {
-    /*exécute un programme préalablement chargé dans le CPU en mode pas à pas 
-    (boucle d’exécution d’un programme avec affichage et contrôle utilisateur)
-    NB : Pour une meilleure expérience, l’utilisateur doit pouvoir appuyer sur la touche 
-    ”Entrée” pour exécuter l’instruction suivante et sur ”q” pour quitter l’exécution.
-    */
-    if (!cpu) {
-        fprintf(stderr, "Erreur: CPU \n");
-        return -1;
-    }
+// int run_program(CPU *cpu) {
+//     /*exécute un programme préalablement chargé dans le CPU en mode pas à pas 
+//     (boucle d’exécution d’un programme avec affichage et contrôle utilisateur)
+//     NB : Pour une meilleure expérience, l’utilisateur doit pouvoir appuyer sur la touche 
+//     ”Entrée” pour exécuter l’instruction suivante et sur ”q” pour quitter l’exécution.
+//     */
+//     if (!cpu) {
+//         fprintf(stderr, "Erreur: CPU \n");
+//         return -1;
+//     }
 
-    // afficher l’état initial du CPU (segment de données, registres)
-    printf("État initial du CPU :\n");
-    print_data_segment(cpu);
+//     // afficher l’état initial du CPU (segment de données, registres)
+//     printf("État initial du CPU :\n");
+//     print_data_segment(cpu);
 
-    // tant que pg pas fini:  exécuter les instructions séquentiellement (en permettant à l’utilisateur de contrôler le déroulement),
-        // attendre une entrée utilisateur : Entrée = exécuter, q = quitter; Appeler fetch_next_instruction; Exécuter l’instruction
-    while (1) {
-        printf("\nAppuyez sur Entrée pour exécuter la prochaine instruction ou 'q' pour quitter : ");
-        char input = getchar();
-        if (input == 'q') {
-            printf("Exécution interrompue\n");
-            break;
-        }
-        Instruction *instr = fetch_next_instruction(cpu);
-        if (!instr) {
-            printf("Fin du programme\n");
-            break;
-        }
-        printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2);
-        execute_instruction(cpu, instr);
-    }
+//     // tant que pg pas fini:  exécuter les instructions séquentiellement (en permettant à l’utilisateur de contrôler le déroulement),
+//         // attendre une entrée utilisateur : Entrée = exécuter, q = quitter; Appeler fetch_next_instruction; Exécuter l’instruction
+//     while (1) {
+//         printf("\nAppuyez sur Entrée pour exécuter la prochaine instruction ou 'q' pour quitter : ");
+//         char input = getchar();
+//         if (input == 'q') {
+//             printf("Exécution interrompue\n");
+//             break;
+//         }
+//         Instruction *instr = fetch_next_instruction(cpu);
+//         if (!instr) {
+//             printf("Fin du programme\n");
+//             break;
+//         }
+//         printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2);
+//         execute_instruction(cpu, instr);
+//     }
 
-    // afficher l’état final du CPU à la fin de l’exécution
-    printf("\nÉtat final du CPU :\n");
-    print_data_segment(cpu);
+//     // afficher l’état final du CPU à la fin de l’exécution
+//     printf("\nÉtat final du CPU :\n");
+//     print_data_segment(cpu);
 
-    return 0; 
-}
+//     return 0; 
+// }
 
-/*------------------------------------------------------------------------------------------------------------*/
+// /*------------------------------------------------------------------------------------------------------------*/
 
-int push_value(CPU *cpu, int value) {
-    /* empiler un élément, retourne -1 en cas d'erreur */
-    if (!cpu || !cpu->context || !cpu->memory_handler) {
-        fprintf(stderr, "Erreur: CPU \n");
-        return -1;
-    }
+// int push_value(CPU *cpu, int value) {
+//     /* empiler un élément, retourne -1 en cas d'erreur */
+//     if (!cpu || !cpu->context || !cpu->memory_handler) {
+//         fprintf(stderr, "Erreur: CPU \n");
+//         return -1;
+//     }
 
-    // vérif que sp et segment ss existent 
-    int *SP = (int *)hashmap_get(cpu->context, "SP");
-    Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
-    if (!SP || !stack_segment) {
-        fprintf(stderr, "Erreur: Stack Pointer ou segment de pile introuvable.\n");
-        return -1;
-    }
+//     // vérif que sp et segment ss existent 
+//     int *SP = (int *)hashmap_get(cpu->context, "SP");
+//     Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
+//     if (!SP || !stack_segment) {
+//         fprintf(stderr, "Erreur: Stack Pointer ou segment de pile introuvable.\n");
+//         return -1;
+//     }
 
-    // vérifier si la pile est pleine (cad SP dépasse le bas du segment de pile)
-    if (*SP < stack_segment->start) {
-        fprintf(stderr, "Erreur: Stack Overflow : la pile est pleine \n");
-        return -1;
-    }
+//     // vérifier si la pile est pleine (cad SP dépasse le bas du segment de pile)
+//     if (*SP < stack_segment->start) {
+//         fprintf(stderr, "Erreur: Stack Overflow : la pile est pleine \n");
+//         return -1;
+//     }
 
-    // Stocker la valeur dans la pile
-    *((int *)(*SP)) = value;
-    // Décrémente SP (empilement)
-    *SP -= sizeof(int); // (car valeur int emplacement mémoire en entier)
+//     // Stocker la valeur dans la pile
+//     *((int *)(*SP)) = value;
+//     // Décrémente SP (empilement)
+//     *SP -= sizeof(int); // (car valeur int emplacement mémoire en entier)
 
-    hashmap_insert(cpu->context, "SP", SP);
+//     hashmap_insert(cpu->context, "SP", SP);
 
-    return 0;
-}
+//     return 0;
+// }
 
-int pop_value(CPU* cpu, int *dest) {
-    /* dépile la pile , retourne -1 si erreur 
-    dest sert a recevoir la val extraite de la pile 
-    */
-    if (!cpu || !cpu->context || !cpu->memory_handler || !dest) {
-        fprintf(stderr, "Erreur: Paramètres invalides.\n");
-        return -1;
-    }
+// int pop_value(CPU* cpu, int *dest) {
+//     /* dépile la pile , retourne -1 si erreur 
+//     dest sert a recevoir la val extraite de la pile 
+//     */
+//     if (!cpu || !cpu->context || !cpu->memory_handler || !dest) {
+//         fprintf(stderr, "Erreur: Paramètres invalides.\n");
+//         return -1;
+//     }
 
-    // vérif que sp, bp et segment ss existent 
-    int *SP = (int *)hashmap_get(cpu->context, "SP");
-    int *BP = (int *)hashmap_get(cpu->context, "BP");
-    Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
-    if (!SP || !BP || !stack_segment) {
-        fprintf(stderr, "Erreur: Stack Pointer, Base Pointer ou segment de pile n'existent pas \n");
-        return -1;
-    }
+//     // vérif que sp, bp et segment ss existent 
+//     int *SP = (int *)hashmap_get(cpu->context, "SP");
+//     int *BP = (int *)hashmap_get(cpu->context, "BP");
+//     Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
+//     if (!SP || !BP || !stack_segment) {
+//         fprintf(stderr, "Erreur: Stack Pointer, Base Pointer ou segment de pile n'existent pas \n");
+//         return -1;
+//     }
 
-    //  si la pile est vide (Stack Underflow)
-    if (*SP >= *BP - sizeof(int)) {
-        fprintf(stderr, "Erreur: Stack Underflow : la pile est vide \n");
-        return -1;
-    }
+//     //  si la pile est vide (Stack Underflow)
+//     if (*SP >= *BP - sizeof(int)) {
+//         fprintf(stderr, "Erreur: Stack Underflow : la pile est vide \n");
+//         return -1;
+//     }
 
-    // Déplacer SP vers l'adresse de l'élément au sommet de la pile
-    *SP += sizeof(int);
-    *dest = *((int *)(*SP)); // ce qu'on a enleve
+//     // Déplacer SP vers l'adresse de l'élément au sommet de la pile
+//     *SP += sizeof(int);
+//     *dest = *((int *)(*SP)); // ce qu'on a enleve
 
-    hashmap_insert(cpu->context, "SP", SP);
+//     hashmap_insert(cpu->context, "SP", SP);
 
-    return 0;
-}
+//     return 0;
+// }
