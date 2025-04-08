@@ -602,3 +602,23 @@ Gérer différentes instructions machine :
 
     return 0;  // succès
 }
+
+int execute_instruction(CPU *cpu, Instruction *instr) {
+    /* permet de résoudre les adresses des opérandes en fonction du type d’adressage,
+     puis délègue l’exécution proprement dite à la fonction handle instruction
+    */
+    if (!cpu || !instr) {
+        return 0; 
+    }
+
+    // opérandes
+    void *src = NULL;
+    void *dest = NULL;
+
+    src = resolve_addressing(cpu, instr->operand1);
+    dest = resolve_addressing(cpu, instr->operand2); 
+
+    // exécution de l'instruction 
+    return handle_instruction(cpu, instr, src, dest);
+}
+
