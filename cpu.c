@@ -746,3 +746,36 @@ int push_value(CPU *cpu, int value) {
 
     return 0;
 }
+
+int pop_value(CPU* cpu, int *dest) {
+    /* dépile la pile , retourne -1 si erreur 
+    dest sert a recevoir la val extraite de la pile 
+    */
+    if (!cpu || !cpu->context || !cpu->memory_handler || !dest) {
+        fprintf(stderr, "Erreur: Paramètres invalides.\n");
+        return -1;
+    }
+
+    // vérif que sp, bp et segment ss existent 
+    int *SP = (int *)hashmap_get(cpu->context, "SP");
+    int *BP = (int *)hashmap_get(cpu->context, "BP");
+    Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
+    if (!SP || !BP || !stack_segment) {
+        fprintf(stderr, "Erreur: Stack Pointer, Base Pointer ou segment de pile n'existent pas \n");
+        return -1;
+    }
+
+    //  si la pile est vide (Stack Underflow)
+    if (*SP >= *BP - sizeof(int)) {
+        fprintf(stderr, "Erreur: Stack Underflow : la pile est vide \n");
+        return -1;
+    }
+
+    // Déplacer SP vers l'adresse de l'élément au sommet de la pile
+    *SP += sizeof(int);
+    *dest = *((int *)(*SP)); // ce qu'on a enleve
+
+    hashmap_insert(cpu->context, "SP", SP);
+
+    return 0;
+}
