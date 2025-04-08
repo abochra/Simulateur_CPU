@@ -14,7 +14,13 @@ CPU *cpu_init(int memory_size){
     hashmap_insert(new_cpu->context, "BX", 0);
     hashmap_insert(new_cpu->context, "CX", 0);
     hashmap_insert(new_cpu->context, "DX", 0);
+
     new_cpu->constant_pool = hashmap_create();
+
+    hashmap_insert(new_cpu->context, "IP",0);
+    hashmap_insert(new_cpu->context, "ZF",0);
+    hashmap_insert(new_cpu->context, "SF",0);
+
     return new_cpu;
 }
 
