@@ -713,3 +713,36 @@ int run_program(CPU *cpu) {
 
     return 0; 
 }
+
+/*------------------------------------------------------------------------------------------------------------*/
+
+int push_value(CPU *cpu, int value) {
+    /* empiler un élément, retourne -1 en cas d'erreur */
+    if (!cpu || !cpu->context || !cpu->memory_handler) {
+        fprintf(stderr, "Erreur: CPU \n");
+        return -1;
+    }
+
+    // vérif que sp et segment ss existent 
+    int *SP = (int *)hashmap_get(cpu->context, "SP");
+    Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
+    if (!SP || !stack_segment) {
+        fprintf(stderr, "Erreur: Stack Pointer ou segment de pile introuvable.\n");
+        return -1;
+    }
+
+    // vérifier si la pile est pleine (cad SP dépasse le bas du segment de pile)
+    if (*SP < stack_segment->start) {
+        fprintf(stderr, "Erreur: Stack Overflow : la pile est pleine \n");
+        return -1;
+    }
+
+    // Stocker la valeur dans la pile
+    *((int *)(*SP)) = value;
+    // Décrémente SP (empilement)
+    *SP -= sizeof(int); // (car valeur int emplacement mémoire en entier)
+
+    hashmap_insert(cpu->context, "SP", SP);
+
+    return 0;
+}
