@@ -26,5 +26,5 @@ int hashmap_remove(HashMap *map, const char *key);
 
 void hashmap_destroy(HashMap *map);
 
-
+void hashmap_destroy_alloc(HashMap *map, void (*free_val)(void *));
 #endif

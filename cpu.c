@@ -50,18 +50,12 @@ CPU *cpu_init(int memory_size){
     new_cpu->constant_pool = hashmap_create();
 
     int stack_size = 128;
-    int start = ((new_cpu->memory_handler)->free_list)->start;
+    int start = memory_size - stack_size;
     
     create_segment(new_cpu->memory_handler, "SS", start, stack_size);
 
     *sp = stack_size;
     *bp = stack_size - 1;
-    new_cpu->memory_handler->total_size += stack_size; // maj taille
-
-    // Ajout du segment de pile à la gestion mémoire
-    int *ss = (int *)malloc(sizeof(int));
-    *ss = 0;
-    hashmap_insert(new_cpu->memory_handler->allocated, "SS", ss);
 
     return new_cpu;
 }
@@ -73,25 +67,7 @@ void cpu_destroy(CPU *cpu){
 
     //Liberation de la table de hachage context
     if (cpu->context != NULL){
-        int *ax = hashmap_get(cpu->context, "AX");
-        int *bx = hashmap_get(cpu->context, "BX");
-        int *cx = hashmap_get(cpu->context, "CX");
-        int *dx = hashmap_get(cpu->context, "DX");
-        int *ip = hashmap_get(cpu->context, "IP");
-        int *zf = hashmap_get(cpu->context, "ZF");
-        int *sf = hashmap_get(cpu->context, "SF");
-        int *sp = hashmap_get(cpu->context, "SP");
-        int *bp = hashmap_get(cpu->context, "BP");
-        free(ax);
-        free(bx);
-        free(cx);
-        free(dx);
-        free(ip);
-        free(zf);
-        free(sf);
-        free(sp);
-        free(bp);
-        hashmap_destroy(cpu->context);
+        hashmap_destroy_alloc(cpu->context, free);
     }
 
     if (cpu->memory_handler != NULL){
@@ -115,7 +91,7 @@ void cpu_destroy(CPU *cpu){
 
         //Liberation de la table de hachage du gestionnaire de memoire
         if (cpu->memory_handler->allocated != NULL){
-            hashmap_destroy(cpu->memory_handler->allocated);
+            hashmap_destroy_alloc(cpu->memory_handler->allocated, free);
         }
         
         //Liberation du gestionnaire de memoire du cpu

@@ -134,3 +134,22 @@ void hashmap_destroy(HashMap *map){
     free(tab);
     free(map);
 }
+
+void hashmap_destroy_alloc(HashMap *map, void (*free_val)(void *)){
+    if (map == NULL) return;
+    HashEntry *tab = map->table;
+    if (tab == NULL) return;
+    if (free_val == NULL) return hashmap_destroy(map);
+
+    for (int i = 0; i < TABLE_SIZE; i++) {
+        if (tab[i].key != NULL && tab[i].key != TOMBSTONE) {
+            free(tab[i].key);
+            if (tab[i].value != NULL) {
+                free_val(tab[i].value);
+            }
+        }
+    }
+    free(tab);
+    free(map);
+
+}
