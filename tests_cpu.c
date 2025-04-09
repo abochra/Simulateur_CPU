@@ -70,14 +70,14 @@ int main() {
     printf("Valeur 2 chargée : %d\n", *loaded_value2);  // Devrait afficher 84
     printf("Valeur 3 chargée : %d\n", *loaded_value3);  // Devrait afficher 128
 
-    // Test de la fonction allocate_variables
-    allocate_variables(cpu, PR->data_instructions, PR->data_count);
-
     // Affiche le segment de données DS     
     print_data_segment(cpu);
 
     // Test de la fonction d'adressage immédiat
     int *val = immediate_addressing(cpu, "42");
+    int *reg1 = register_addressing(cpu, "CX");
+    int *val_d = memory_direct_addressing(cpu, "[2]");
+    int *reg_ind = register_indirect_addressing(cpu, "[AX]");
 
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
