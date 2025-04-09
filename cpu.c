@@ -277,7 +277,7 @@ void *immediate_addressing(CPU *cpu, const char *operand){
 void *register_addressing(CPU *cpu, const char *operand) {
     /* addressage par registre "AX", "BX"…) */
     // Vérifier si l’opérande est un nom de registre valide (regex)
-    int verif = matches("^AX$|^BX$|^CX$|^DX$", operand);
+    int verif = matches("^AX$|^BX$|^CX$|^DX$|^IP$|^ZF$|^SF$|^SP$|^BP$|", operand);
 
     if (!verif) {
         printf("L'opérande %s ne correspond pas au mode de l'adressage par registre \n", operand);

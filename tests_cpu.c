@@ -76,9 +76,11 @@ int main() {
     // Test de la fonction d'adressage immédiat
     int *val = immediate_addressing(cpu, "42");
     int *reg1 = register_addressing(cpu, "CX");
+    int *reg2 = register_addressing(cpu, "IP");
     int *val_d = memory_direct_addressing(cpu, "[2]");
     int *reg_ind = register_indirect_addressing(cpu, "[AX]");
 
+    handle_MOV(cpu, "CX", "IP");
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
     remove_segment(cpu->memory_handler, "DS");
