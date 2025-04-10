@@ -10,10 +10,7 @@ nous concentrant sur un ensemble r´eduit de registres et de modes d’adressage
 ## Exercice 2 : Gestion dynamique de la mémoire 
 
 ## A faire :
-- Faire tests ex 5
 - faire tests ex 6
-
 - Faire q3 de l'exercice 7 
 - Faire questions 1 à 7 de l'exercice 8
-
 - Ecrire compte-rendu

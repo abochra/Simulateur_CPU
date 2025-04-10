@@ -446,145 +446,141 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
 
 /*--------------------------------------------------------------------------------------*/
 
-// char *trim(char *str) {
-//     /*traitement des espaces, tabulations etc*/
-//     // Supprimer les espaces, tabulations, retours ligne au début
-//     while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\r') {
-//         str++;
-//     }
-//     // Supprimer les espaces, tabulations, retours ligne à la fin
-//     char *end = str + strlen(str) - 1;
-//     while (end > str && (*end == ' ' || *end == '\t' || *end == '\n' || *end == '\r')) {
-//         *end = '\0';
-//         end--;
-//     }
-//     return str;
-// }
+char *trim(char *str) {
+    /*traitement des espaces, tabulations etc*/
+    // Supprimer les espaces, tabulations, retours ligne au début
+    while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\r') {
+        str++;
+    }
+    // Supprimer les espaces, tabulations, retours ligne à la fin
+    char *end = str + strlen(str) - 1;
+    while (end > str && (*end == ' ' || *end == '\t' || *end == '\n' || *end == '\r')) {
+        *end = '\0';
+        end--;
+    }
+    return str;
+}
 
-// int search_and_replace(char **str, HashMap *values) {
-//     /*Dans une chaîne de caractères (*str), remplacer chaque mot-clé (clé du hashmap) par sa valeur (valeur du hashmap)*/
-//     if (!str || !*str || !values) return 0;
-//     int replaced = 0;
-//     char *input = *str;
-//     // Parcours de toutes les clés dans la table de hachage
-//     for (int i = 0; i < values->size; i++) {
-//         if (values->table[i].key && values->table[i].key != (void *)-1) {
-//             char *key = values->table[i].key;
-//             int value = (int)(long)values->table[i].value;
+int search_and_replace(char **str, HashMap *values) {
+    /*Dans une chaîne de caractères (*str), remplacer chaque mot-clé (clé du hashmap) par sa valeur (valeur du hashmap)*/
+    if (!str || !*str || !values) return 0;
+    int replaced = 0;
+    char *input = *str;
+    // Parcours de toutes les clés dans la table de hachage
+    for (int i = 0; i < values->size; i++) {
+        if (values->table[i].key && values->table[i].key != (void *)-1) {
+            char *key = values->table[i].key;
+            int value = (int)(long)values->table[i].value;
 
-//             // Recherche d'une occurrence du mot-clé dans la chaîne
-//             char *substr = strstr(input, key);
-//             if (substr) {
-//                 // Construction de la chaîne de remplacement
-//                 char replacement[64];
-//                 snprintf(replacement, sizeof(replacement), "%d", value);
+            // Recherche d'une occurrence du mot-clé dans la chaîne
+            char *substr = strstr(input, key);
+            if (substr) {
+                // Construction de la chaîne de remplacement
+                char replacement[64];
+                snprintf(replacement, sizeof(replacement), "%d", value);
 
-//                 // Calcul des longueurs
-//                 int key_len = strlen(key);
-//                 int repl_len = strlen(replacement);
-//                 // int remain_len = strlen(substr + key_len);
+                // Calcul des longueurs
+                int key_len = strlen(key);
+                int repl_len = strlen(replacement);
+                // int remain_len = strlen(substr + key_len);
 
-//                 // Création d'une nouvelle chaîne avec la substitution
-//                 char *new_str = (char *)malloc(strlen(input) - key_len + repl_len + 1);
-//                 strncpy(new_str, input, substr - input);
-//                 new_str[substr - input] = '\0';
-//                 strcat(new_str, replacement);
-//                 strcat(new_str, substr + key_len);
+                // Création d'une nouvelle chaîne avec la substitution
+                char *new_str = (char *)malloc(strlen(input) - key_len + repl_len + 1);
+                strncpy(new_str, input, substr - input);
+                new_str[substr - input] = '\0';
+                strcat(new_str, replacement);
+                strcat(new_str, substr + key_len);
 
-//                 // libération et Mise à jour de la chaîne d'entrée
-//                 free(input);
-//                 *str = new_str;
-//                 input = new_str;
+                // libération et Mise à jour de la chaîne d'entrée
+                free(input);
+                *str = new_str;
+                input = new_str;
 
-//                 replaced = 1;
-//             }
-//         }
-//     }
-//     // Nettoyage de la chaîne finale
-//     if (replaced) {
-//         char *trimmed = trim(input);
-//         if (trimmed != input) {
-//             memmove(input, trimmed, strlen(trimmed) + 1);
-//         }
-//     }
+                replaced = 1;
+            }
+        }
+    }
+    // Nettoyage de la chaîne finale
+    if (replaced) {
+        char *trimmed = trim(input);
+        if (trimmed != input) {
+            memmove(input, trimmed, strlen(trimmed) + 1);
+        }
+    }
 
-//     return replaced;
-// }
+    return replaced;
+}
 
-// int resolve_constants(ParserResult *result) {
-//     /*remplace les noms de variables (dans le code) par leur adresse dans le segment de données, 
-//     et les labels par leur adresse dans le code
-//     renvoie 0 si echec : pas de modif, et sinon 1
-//     */
+int resolve_constants(ParserResult *result) {
+    /*remplace les noms de variables (dans le code) par leur adresse dans le segment de données, 
+    et les labels par leur adresse dans le code
+    renvoie 0 si echec : pas de modif, et sinon 1
+    */
 
-//     if (!result || !result->code_instructions) return 0;
+    if (!result || !result->code_instructions) return 0;
 
-//     // parcourir toutes instructions dans code_instructions de result 
-//     int modif = 0; // indique si il y a eu modification
-//     for (int i = 0; i < result->code_count; i++) {
-//         Instruction* cour = result->code_instructions[i]; // instr courante
-//         // pr chq instr : appeler searche_and_replace sur chaque champs de l'instr -> mémoire puis les labels 
-//         // noms de variables 
-//         if (search_and_replace(&(cour->operand1), result->memory_locations)) {
-//             modif = 1; 
-//         }
-//         if (search_and_replace(&(cour->operand2), result->memory_locations)) {
-//             modif = 1; 
-//         }
-//         // noms des labels 
-//         if (search_and_replace(&(cour->operand1), result->labels)) {
-//             modif = 1; 
-//         }
-//         if (search_and_replace(&(cour->operand2), result->labels)) {
-//             modif = 1; 
-//         }
-//     }
-//     //on ne touche pas à mnemonic car contient nom de l'instruction 
-//     return modif; 
-// }
+    // parcourir toutes instructions dans code_instructions de result 
+    int modif = 0; // indique si il y a eu modification
+    for (int i = 0; i < result->code_count; i++) {
+        Instruction* cour = result->code_instructions[i]; // instr courante
+        // pr chq instr : appeler searche_and_replace sur chaque champs de l'instr -> mémoire puis les labels 
+        // noms de variables 
+        if (search_and_replace(&(cour->operand1), result->memory_locations)) {
+            modif = 1; 
+        }
+        if (search_and_replace(&(cour->operand2), result->memory_locations)) {
+            modif = 1; 
+        }
+        // noms des labels 
+        if (search_and_replace(&(cour->operand1), result->labels)) {
+            modif = 1; 
+        }
+        if (search_and_replace(&(cour->operand2), result->labels)) {
+            modif = 1; 
+        }
+    }
+    //on ne touche pas à mnemonic car contient nom de l'instruction 
+    return modif; 
+}
 
-// void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_count) {
-//     /* alloue et initialise le segment de codes (CS: code_segment)
-//     instructions préalablement pré-traitées 
-//     */
+void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_count) {
+    /* alloue et initialise le segment de codes (CS: code_segment)
+    instructions préalablement pré-traitées 
+    */
 
-//     if (!cpu || !code_instructions) {
-//         return; 
-//     }
+    if (!cpu || !code_instructions) {
+        return; 
+    }
 
-//     MemoryHandler* mem = cpu->memory_handler; 
+    MemoryHandler* mem = cpu->memory_handler; 
+    Segment *stack_segment = (Segment *)hashmap_get(mem->allocated, "SS");
+    int cs_start = stack_segment->start + stack_segment->size;
+    int cs_size = code_count*sizeof(Instruction*);
 
-//     // nouveau segmet pour le code et son initialisation
-//     Segment* nv_s = (Segment*)malloc(sizeof(Segment)); 
-//     nv_s->start = mem->total_size; 
-//     nv_s->size = code_count * sizeof(Instruction*); 
-//     nv_s->next = NULL; 
+    // Nouveau segment pour le code et son initialisation
+    if (!create_segment(mem, "CS", cs_start, cs_size)){
+        printf("Erreur : impossible de créer le segment CS.\n");
+        return;
+    }
 
-//     mem->total_size += nv_s->size; // nouvelle taille de la memoire totale
+    // Récupère le segment alloué
+    Segment *code_segment = hashmap_get(mem->allocated, "CS");
+    if (!code_segment) {
+        printf("Erreur : segment CS introuvable dans la table allocated.\n");
+        return;
+    }
 
-//     // ajt du segment aux segments alloués 
-//     if (!mem->free_list) mem->free_list = nv_s; // 1er seg
-//     else {
-//         //insertion à la fin si deja des seg
-//         Segment *temp = mem->free_list;
-//         while (temp->next) {
-//             temp = temp->next;
-//         }
-//         temp->next = nv_s;
-//     }
+    // Copie des instr dans la memoire 
+    for (int i = 0; i < code_count; i++) {
+        int addr = code_segment->start + i;
+        mem->memory[addr] = code_instructions[i];
+    }
 
-//     // alloc et copie des instr dans la memoire 
-//     void** code_segment = (void **)malloc(nv_s->size); 
-//     for (int i = 0; i < code_count; i++) {
-//         code_segment[i] = (void *)code_instructions[i]; 
-//     }
-
-//     // Ajouter le segment de code dans la table de hachage des segments alloués 
-//     hashmap_insert(mem->allocated, "CS", (void *)nv_s);
-
-//     // Initialiser le registre IP à 0 dans le context 
-//     hashmap_insert(cpu->context, "IP", 0); 
-// }   
+    // Initialiser le registre IP à 0 dans le context 
+    int *ip = malloc(sizeof(int));
+    *ip = 0;
+    hashmap_insert(cpu->context, "IP", ip); 
+}   
 
 // int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
 //     /*généralise la fonction handle MOV en permettant d’exécuter une instruction
