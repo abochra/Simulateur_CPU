@@ -27,4 +27,6 @@ Segment* find_free_segment(MemoryHandler* handler, int start, int size, Segment*
 int create_segment(MemoryHandler *handler, const char *name, int start, int size);
 
 int remove_segment(MemoryHandler *handler, const char *name);
+
+int find_first_free_address(MemoryHandler *handler, int size);
 #endif

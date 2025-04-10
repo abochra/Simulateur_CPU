@@ -61,6 +61,7 @@ int create_segment(MemoryHandler *handler, const char *name, int start, int size
     Segment *segfree = find_free_segment(handler, start, size, &prec);  //Vérifie qu'un espace mémoire libre suffisant est disponible
 
     if (segfree == NULL){  //Si ce n'est pas le cas, on retourne 0
+        printf("L'espace mémoire de taille %d commençant à %d pour le segment %s n'est pas libre\n", size, start, name);
         return 0;
     }
     Segment *new_seg = (Segment *)malloc(sizeof(Segment)); //sinon, on crée un nouveau segment
@@ -74,6 +75,7 @@ int create_segment(MemoryHandler *handler, const char *name, int start, int size
 
     int ajout_allocated = hashmap_insert(handler->allocated, name, new_seg);  //On ajoute le nouveau segment crée dans la table de hachage allocated du handler
     if (ajout_allocated == 0){ //Si l'ajout échoue
+        printf("L'ajout du segment %s dans la table de hachage allocated a échoué\n", name);
         free(new_seg);
         return 0;
     }
@@ -166,4 +168,20 @@ int remove_segment(MemoryHandler *handler, const char *name){
         free(courant);                         //on libère l'espace libre individuel courant puisqu'on l'a ajouté au segment à libérer
     }
     return 1;
+}
+
+int find_first_free_address(MemoryHandler *handler, int size) {
+    if (!handler || size <= 0) return -1;
+
+    Segment *current = handler->free_list;
+
+    while (current) {
+        if (current->size >= size) {
+            return current->start;
+        }
+        current = current->next;
+    }
+
+    // Aucun segment libre suffisant trouvé
+    return -1;
 }

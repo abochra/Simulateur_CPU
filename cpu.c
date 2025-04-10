@@ -553,12 +553,16 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
     }
 
     MemoryHandler* mem = cpu->memory_handler; 
-    Segment *stack_segment = (Segment *)hashmap_get(mem->allocated, "SS");
-    int cs_start = stack_segment->start + stack_segment->size;
-    int cs_size = code_count*sizeof(Instruction*);
+
+    int cs_start = find_first_free_address(mem, code_count);
+    if (cs_start == -1){
+        printf("Pas d'espace mémoire trouvé pour allouer la mémoire nécessaire pour CS\n");
+        return;
+    }
+    printf("DEBUT DE CS : %d\n",cs_start);
 
     // Nouveau segment pour le code et son initialisation
-    if (!create_segment(mem, "CS", cs_start, cs_size)){
+    if (!create_segment(mem, "CS", cs_start, code_count)){
         printf("Erreur : impossible de créer le segment CS.\n");
         return;
     }
