@@ -80,7 +80,7 @@ int main() {
     int *val_d = memory_direct_addressing(cpu, "[2]");
     int *reg_ind = register_indirect_addressing(cpu, "[AX]");
 
-    handle_MOV(cpu, "CX", "IP");
+    handle_MOV(cpu, val, reg1);
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
     remove_segment(cpu->memory_handler, "DS");

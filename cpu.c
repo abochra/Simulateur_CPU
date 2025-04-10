@@ -277,7 +277,7 @@ void *immediate_addressing(CPU *cpu, const char *operand){
 void *register_addressing(CPU *cpu, const char *operand) {
     /* addressage par registre "AX", "BX"…) */
     // Vérifier si l’opérande est un nom de registre valide (regex)
-    int verif = matches("^AX$|^BX$|^CX$|^DX$|^IP$|^ZF$|^SF$|^SP$|^BP$|", operand);
+    int verif = matches("^[A-Z]{2}$", operand);
 
     if (!verif) {
         printf("L'opérande %s ne correspond pas au mode de l'adressage par registre \n", operand);
@@ -369,31 +369,11 @@ void handle_MOV(CPU *cpu, void *src, void *dest) {
     /* pointeurs donc modifies directement la mémoire.*/
 
     if (src == NULL || dest == NULL) {
-        printf("Erreur : pointeurs src ou dest sont NULL\n");
+        printf("Erreur dans handle_MOV: pointeurs src ou dest sont NULL\n");
         return;
     }
-    
-    // Vérifier si src est un registre
-    void *src_val = NULL;
-    void *dest_val = NULL;
-
-    // Si l'opérande source est un registre
-    if (register_addressing(cpu, (const char *)src) != NULL) {
-        src_val = hashmap_get(cpu->context, (const char *)src);
-    }
-     // Si l'opérande destination est un registre
-     if (register_addressing(cpu, (const char *)dest) != NULL) {
-        dest_val = hashmap_get(cpu->context, (const char *)dest);
-    }
-
-    // Copier la valeur de src à dest
-    if (src_val != NULL && dest_val != NULL) {
-        memcpy(dest_val, src_val, sizeof(void *));  
-        printf("MOV - valeur copiée de %p vers %p\n", src_val, dest_val);
-    }
-    else {
-        printf("Erreur : pb avec la source ou la destination\n");
-    }
+    *(int *)dest = *(int *)src;
+    printf("MOV - valeur copiée de %p vers %p\n", src, dest);
 }
 
 CPU* setup_test_environment(){
@@ -442,7 +422,7 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
         return immediate_addressing(cpu, operand);
     }
 
-    if (matches("^AX$|^BX$|^CX$|^DX$", operand)) {
+    if (matches("^[A-Z]{2}$", operand)) {
         // Adressage par registre 
         return register_addressing(cpu, operand);
     }
