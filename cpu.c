@@ -582,11 +582,6 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
     }
 
     // Copie des instr dans la memoire 
-    // for (int i = 0; i < code_count; i++) {
-    //     int addr = code_segment->start + i;
-    //     printf("ADDR : %d\n", addr);
-    //     mem->memory[addr] = code_instructions[i];
-    // }
     for (int i = 0; i < code_count; i++) {
         // Alloue et copie proprement chaque instruction
         Instruction *copy = malloc(sizeof(Instruction));
@@ -624,11 +619,11 @@ Gérer différentes instructions machine :
     }
 
     // Récupérer les registres du CPU via le context
-    int *IP = (int *)hashmap_get(cpu->context, "IP");  
+    int *IP = hashmap_get(cpu->context, "IP");  
 
     if (strcmp(instr->mnemonic, "MOV") == 0) {
         // MOV dst, src : transfert de src vers dst
-        *((int *)dest) = *((int *)src);  
+        handle_MOV(cpu, src, dest);
 
     } 
     else if (strcmp(instr->mnemonic, "ADD") == 0) {
@@ -637,9 +632,15 @@ Gérer différentes instructions machine :
     } 
     else if (strcmp(instr->mnemonic, "CMP") == 0) {
         // CMP dst, src : effectue une soustraction logique dst - src
-        // int result = *((int *)dest) - *((int *)src);
-        if ((int*)dest == (int*)src) hashmap_insert(cpu->context, "ZF", 1);
-        else if ((int*)dest < (int*)src) hashmap_insert(cpu->context, "SF", 1);
+        int result = *((int *)dest) - *((int *)src);
+        if (result == 0){
+            int *zf = hashmap_get(cpu->context, "ZF");
+            *zf = 1;
+        } 
+        else if (result < 0){
+            int *sf = hashmap_get(cpu->context, "SF");
+            *sf = 1;
+        }
     } 
     // ensuite  on utilise que src car c l'adresse vers laquelle on veut sauter
     else if (strcmp(instr->mnemonic, "JMP") == 0) {
@@ -649,20 +650,24 @@ Gérer différentes instructions machine :
     } 
     else if (strcmp(instr->mnemonic, "JZ") == 0) {
         // JZ address : branchement conditionnel si ZF = 1, alors IP <- address
-        if ((int*)hashmap_get(cpu->context, "ZF") == 1) {
+        int *zf = hashmap_get(cpu->context, "ZF");
+        if (*zf == 1) {
             *IP = *((int *)src);  
         }
 
     } 
     else if (strcmp(instr->mnemonic, "JNZ") == 0) {
         // JNZ address : branchement conditionnel si ZF = 0, alors IP <- address
-        if ((int*)hashmap_get(cpu->context, "ZF") == 0) {
+        int *zf = hashmap_get(cpu->context, "ZF");
+        if (*zf == 0) {
             *IP = *((int *)src);  
         }
     } 
     else if (strcmp(instr->mnemonic, "HALT") == 0) {
         // HALT : termine l'exécution, IP <- fin du segment de code
-        *IP = cpu->context->size;  // Fin de l'exécution du programme
+        // Récupération du segment DS dans la table de hachage des segments alloués
+        Segment *segment_code = (Segment*) hashmap_get(cpu->memory_handler->allocated, "CS");
+        *IP = segment_code->start + segment_code->size;  // Fin de l'exécution du programme
 
     } 
     else {
@@ -670,7 +675,7 @@ Gérer différentes instructions machine :
     }
 
     // maj valeur de l'IP dans le contexte
-    hashmap_insert(cpu->context, "IP", (void *)IP);
+    hashmap_insert(cpu->context, "IP", IP);
 
     return 0;  // succès
 }
@@ -694,81 +699,89 @@ int execute_instruction(CPU *cpu, Instruction *instr) {
     return handle_instruction(cpu, instr, src, dest);
 }
 
-// Instruction* fetch_next_instruction(CPU *cpu) {
-//     /*récupère l’instruction suivante dans le segment de codes et 
-//     incrémente le pointeur d’instruction (IP)
-//     */
-//     if (!cpu || !cpu->context || !cpu->memory_handler || !cpu->memory_handler->allocated) {
-//         fprintf(stderr, "Erreur: Paramètres invalides\n");
-//         return NULL;
-//     }
+Instruction* fetch_next_instruction(CPU *cpu) {
+    /*récupère l’instruction suivante dans le segment de codes et 
+    incrémente le pointeur d’instruction (IP)
+    */
+    if (!cpu || !cpu->context || !cpu->memory_handler || !cpu->memory_handler->allocated) {
+        fprintf(stderr, "Erreur: Paramètres invalides\n");
+        return NULL;
+    }
 
-//     // vérifier que le registre IP et le segment "CS" existent
-//     int *ip = (int*)hashmap_get(cpu->context, "IP");
-//     if (!ip) {
-//         fprintf(stderr, "Erreur: Registre IP n'existe pas \n");
-//         return NULL;
-//     }
-//     Segment *code_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "CS");
-//     if (!code_segment) {
-//         fprintf(stderr, "Erreur: Segment de code (CS) n'existe pas \n");
-//         return NULL;
-//     }
+    // vérifier que le registre IP et le segment "CS" existent
+    int *ip = hashmap_get(cpu->context, "IP");
+    if (!ip) {
+        fprintf(stderr, "Erreur: Registre IP n'existe pas \n");
+        return NULL;
+    }
+    Segment *code_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "CS");
+    if (!code_segment) {
+        fprintf(stderr, "Erreur: Segment de code (CS) n'existe pas \n");
+        return NULL;
+    }
 
-//     // l’IP est dans les limites valides
-//     if (*ip >= code_segment->start + code_segment->size) {
-//         fprintf(stderr, "Erreur: IP dépasse la taille du segment de code \n");
-//         return NULL;
-//     }
+    // l’IP est dans les limites valides
+    if (*ip >= code_segment->start + code_segment->size) {
+        fprintf(stderr, "Erreur: IP dépasse la taille du segment de code \n");
+        return NULL;
+    }
 
-//     // charger l’instruction depuis la mémoire 
-//     Instruction *instr_suiv = (Instruction *)(code_segment->start + *ip); // adresse de l'instr suivante 
+    // charger l’instruction depuis la mémoire 
+    Instruction *instr_suiv = (Instruction *)(cpu->memory_handler->memory[code_segment->start + *ip]); // adresse de l'instr suivante 
 
-//     // incrémenter le registre IP
-//     *ip += sizeof(Instruction); // pointer vers instr suiv (donc incrémente de la taille d'une instruction)
+    // incrémenter le registre IP
+    *ip += 1; // pointer vers instr suiv
 
-//     return instr_suiv; 
-// }
+    return instr_suiv; 
+}
 
-// int run_program(CPU *cpu) {
-//     /*exécute un programme préalablement chargé dans le CPU en mode pas à pas 
-//     (boucle d’exécution d’un programme avec affichage et contrôle utilisateur)
-//     NB : Pour une meilleure expérience, l’utilisateur doit pouvoir appuyer sur la touche 
-//     ”Entrée” pour exécuter l’instruction suivante et sur ”q” pour quitter l’exécution.
-//     */
-//     if (!cpu) {
-//         fprintf(stderr, "Erreur: CPU \n");
-//         return -1;
-//     }
+int run_program(CPU *cpu) {
+    /*exécute un programme préalablement chargé dans le CPU en mode pas à pas 
+    (boucle d’exécution d’un programme avec affichage et contrôle utilisateur)
+    NB : Pour une meilleure expérience, l’utilisateur doit pouvoir appuyer sur la touche 
+    ”Entrée” pour exécuter l’instruction suivante et sur ”q” pour quitter l’exécution.
+    */
+    if (!cpu) {
+        fprintf(stderr, "Erreur: CPU \n");
+        return -1;
+    }
 
-//     // afficher l’état initial du CPU (segment de données, registres)
-//     printf("État initial du CPU :\n");
-//     print_data_segment(cpu);
+    // afficher l’état initial du CPU (segment de données, registres)
+    printf("État initial du CPU :\n");
+    print_data_segment(cpu);
 
-//     // tant que pg pas fini:  exécuter les instructions séquentiellement (en permettant à l’utilisateur de contrôler le déroulement),
-//         // attendre une entrée utilisateur : Entrée = exécuter, q = quitter; Appeler fetch_next_instruction; Exécuter l’instruction
-//     while (1) {
-//         printf("\nAppuyez sur Entrée pour exécuter la prochaine instruction ou 'q' pour quitter : ");
-//         char input = getchar();
-//         if (input == 'q') {
-//             printf("Exécution interrompue\n");
-//             break;
-//         }
-//         Instruction *instr = fetch_next_instruction(cpu);
-//         if (!instr) {
-//             printf("Fin du programme\n");
-//             break;
-//         }
-//         printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2);
-//         execute_instruction(cpu, instr);
-//     }
+    // Afficher les registres (hashmap du CPU)
+    printf("Registres :\n");
+    print_hashmap(cpu->context);  // Afficher le contenu de la hashmap des registres
 
-//     // afficher l’état final du CPU à la fin de l’exécution
-//     printf("\nÉtat final du CPU :\n");
-//     print_data_segment(cpu);
+    // tant que pg pas fini:  exécuter les instructions séquentiellement (en permettant à l’utilisateur de contrôler le déroulement),
+        // attendre une entrée utilisateur : Entrée = exécuter, q = quitter; Appeler fetch_next_instruction; Exécuter l’instruction
+    while (1) {
+        printf("\nAppuyez sur Entrée pour exécuter la prochaine instruction ou 'q' pour quitter : ");
+        char input = getchar();
+        if (input == 'q') {
+            printf("Exécution interrompue\n");
+            break;
+        }
+        Instruction *instr = fetch_next_instruction(cpu);
+        if (!instr) {
+            printf("Fin du programme\n");
+            break;
+        }
+        printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2);
+        execute_instruction(cpu, instr);
+    }
 
-//     return 0; 
-// }
+    // afficher l’état final du CPU à la fin de l’exécution
+    printf("\nÉtat final du CPU :\n");
+    print_data_segment(cpu);
+
+    // Afficher les registres (hashmap du CPU)
+    printf("Registres :\n");
+    print_hashmap(cpu->context);  // Afficher le contenu de la hashmap des registres
+    
+    return 0; 
+}
 
 // /*------------------------------------------------------------------------------------------------------------*/
 

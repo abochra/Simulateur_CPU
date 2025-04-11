@@ -153,3 +153,19 @@ void hashmap_destroy_alloc(HashMap *map, void (*free_val)(void *)){
     free(map);
 
 }
+
+
+void print_hashmap(HashMap *map) {   // Fonction d'affichage de la HashMap
+    if (map == NULL || map->table == NULL) {
+        printf("Erreur: HashMap est NULL ou table est vide.\n");
+        return;
+    }
+
+    printf("Affichage des entrées dans la HashMap:\n");
+
+    for (int i = 0; i < map->size; i++) {
+        if (map->table[i].key != NULL) {
+            printf("Clé: %s, Valeur: %d\n", map->table[i].key, *(int *)map->table[i].value); //Fonctionne seulement pour les tables de hachage avec des valeurs entières !!!
+        }
+    }
+}
