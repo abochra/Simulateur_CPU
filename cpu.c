@@ -72,10 +72,18 @@ void cpu_destroy(CPU *cpu){
 
     if (cpu->memory_handler != NULL){
         //Liberation du tableau de pointeurs du gestionnaire de memoire
+        Segment *segment_cs = hashmap_get(cpu->memory_handler->allocated, "CS");   // Aller chercher le segment CS dans la table de hachage allocated
         if (cpu->memory_handler->memory != NULL){
-            for (int i=0; i < cpu->memory_handler->total_size; i++){
-                if (cpu->memory_handler->memory[i] != NULL){
-                    free(cpu->memory_handler->memory[i]);
+            for (int i = 0; i < cpu->memory_handler->total_size; i++) {
+                if (cpu->memory_handler->memory[i] != NULL) {
+                    if (segment_cs && i >= segment_cs->start && i < segment_cs->start + segment_cs->size) {  // Est-ce que l'adresse i est dans le segment CS ?
+                        //C'est une instruction à libérer 
+                        Instruction *instr = cpu->memory_handler->memory[i];
+                        free_instruction(instr);
+                    } else {
+                        //Sinon, on le libère normalement avec un free
+                        free(cpu->memory_handler->memory[i]);
+                    }
                 }
             }
             free(cpu->memory_handler->memory);
@@ -559,7 +567,6 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
         printf("Pas d'espace mémoire trouvé pour allouer la mémoire nécessaire pour CS\n");
         return;
     }
-    printf("DEBUT DE CS : %d\n",cs_start);
 
     // Nouveau segment pour le code et son initialisation
     if (!create_segment(mem, "CS", cs_start, code_count)){
@@ -575,103 +582,117 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
     }
 
     // Copie des instr dans la memoire 
+    // for (int i = 0; i < code_count; i++) {
+    //     int addr = code_segment->start + i;
+    //     printf("ADDR : %d\n", addr);
+    //     mem->memory[addr] = code_instructions[i];
+    // }
     for (int i = 0; i < code_count; i++) {
-        int addr = code_segment->start + i;
-        mem->memory[addr] = code_instructions[i];
+        // Alloue et copie proprement chaque instruction
+        Instruction *copy = malloc(sizeof(Instruction));
+        if (!copy) continue;
+
+        copy->mnemonic = strdup(code_instructions[i]->mnemonic);
+        copy->operand1 = code_instructions[i]->operand1 ? strdup(code_instructions[i]->operand1) : NULL;
+        copy->operand2 = code_instructions[i]->operand2 ? strdup(code_instructions[i]->operand2) : NULL;
+
+        mem->memory[cs_start + i] = copy;
     }
 
     // Initialiser le registre IP à 0 dans le context 
-    int *ip = malloc(sizeof(int));
-    *ip = 0;
-    hashmap_insert(cpu->context, "IP", ip); 
+    int *ip = hashmap_get(cpu->context, "IP");
+    if (ip) {
+        *ip = 0;
+    }
+
 }   
 
-// int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
-//     /*généralise la fonction handle MOV en permettant d’exécuter une instruction
-// dans le CPU en fonction de son mnémonique
-// Gérer différentes instructions machine :
-//     MOV, ADD, CMP, JMP, JZ, JNZ, HALT
-// */
-// // MOV : récupérer la valeur de src, la mettre dans dest
-// // ADD : dest = dest + src
-// // CMP : calculer dst - src, puis : ZF = 1 si égalité, SF = 1 si résultat < 0
-// // JMP : IP = address
-// // JZ : si ZF == 1, alors sauter
-// // HALT : IP = code_size
-//     if (!cpu || !instr) {
-//         return -1;  
-//     }
+int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
+    /*généralise la fonction handle MOV en permettant d’exécuter une instruction
+dans le CPU en fonction de son mnémonique
+Gérer différentes instructions machine :
+    MOV, ADD, CMP, JMP, JZ, JNZ, HALT
+*/
+// MOV : récupérer la valeur de src, la mettre dans dest
+// ADD : dest = dest + src
+// CMP : calculer dst - src, puis : ZF = 1 si égalité, SF = 1 si résultat < 0
+// JMP : IP = address
+// JZ : si ZF == 1, alors sauter
+// HALT : IP = code_size
+    if (!cpu || !instr) {
+        return -1;  
+    }
 
-//     // Récupérer les registres du CPU via le context
-//     int *IP = (int *)hashmap_get(cpu->context, "IP");  
+    // Récupérer les registres du CPU via le context
+    int *IP = (int *)hashmap_get(cpu->context, "IP");  
 
-//     if (strcmp(instr->mnemonic, "MOV") == 0) {
-//         // MOV dst, src : transfert de src vers dst
-//         *((int *)dest) = *((int *)src);  
+    if (strcmp(instr->mnemonic, "MOV") == 0) {
+        // MOV dst, src : transfert de src vers dst
+        *((int *)dest) = *((int *)src);  
 
-//     } 
-//     else if (strcmp(instr->mnemonic, "ADD") == 0) {
-//         // ADD dst, src : additionne src et dst, puis stocke le résultat dans dst
-//         *((int *)dest) += *((int *)src);  // dst = dst + src
-//     } 
-//     else if (strcmp(instr->mnemonic, "CMP") == 0) {
-//         // CMP dst, src : effectue une soustraction logique dst - src
-//         // int result = *((int *)dest) - *((int *)src);
-//         if ((int*)dest == (int*)src) hashmap_insert(cpu->context, "ZF", 1);
-//         else if ((int*)dest < (int*)src) hashmap_insert(cpu->context, "SF", 1);
-//     } 
-//     // ensuite  on utilise que src car c l'adresse vers laquelle on veut sauter
-//     else if (strcmp(instr->mnemonic, "JMP") == 0) {
-//         // JMP address : change le flux d'exécution, IP <- address
-//         *IP = *((int *)src);  
+    } 
+    else if (strcmp(instr->mnemonic, "ADD") == 0) {
+        // ADD dst, src : additionne src et dst, puis stocke le résultat dans dst
+        *((int *)dest) += *((int *)src);  // dst = dst + src
+    } 
+    else if (strcmp(instr->mnemonic, "CMP") == 0) {
+        // CMP dst, src : effectue une soustraction logique dst - src
+        // int result = *((int *)dest) - *((int *)src);
+        if ((int*)dest == (int*)src) hashmap_insert(cpu->context, "ZF", 1);
+        else if ((int*)dest < (int*)src) hashmap_insert(cpu->context, "SF", 1);
+    } 
+    // ensuite  on utilise que src car c l'adresse vers laquelle on veut sauter
+    else if (strcmp(instr->mnemonic, "JMP") == 0) {
+        // JMP address : change le flux d'exécution, IP <- address
+        *IP = *((int *)src);  
 
-//     } 
-//     else if (strcmp(instr->mnemonic, "JZ") == 0) {
-//         // JZ address : branchement conditionnel si ZF = 1, alors IP <- address
-//         if ((int*)hashmap_get(cpu->context, "ZF") == 1) {
-//             *IP = *((int *)src);  
-//         }
+    } 
+    else if (strcmp(instr->mnemonic, "JZ") == 0) {
+        // JZ address : branchement conditionnel si ZF = 1, alors IP <- address
+        if ((int*)hashmap_get(cpu->context, "ZF") == 1) {
+            *IP = *((int *)src);  
+        }
 
-//     } 
-//     else if (strcmp(instr->mnemonic, "JNZ") == 0) {
-//         // JNZ address : branchement conditionnel si ZF = 0, alors IP <- address
-//         if ((int*)hashmap_get(cpu->context, "ZF") == 0) {
-//             *IP = *((int *)src);  
-//         }
-//     } 
-//     else if (strcmp(instr->mnemonic, "HALT") == 0) {
-//         // HALT : termine l'exécution, IP <- fin du segment de code
-//         *IP = cpu->context->size;  // Fin de l'exécution du programme
+    } 
+    else if (strcmp(instr->mnemonic, "JNZ") == 0) {
+        // JNZ address : branchement conditionnel si ZF = 0, alors IP <- address
+        if ((int*)hashmap_get(cpu->context, "ZF") == 0) {
+            *IP = *((int *)src);  
+        }
+    } 
+    else if (strcmp(instr->mnemonic, "HALT") == 0) {
+        // HALT : termine l'exécution, IP <- fin du segment de code
+        *IP = cpu->context->size;  // Fin de l'exécution du programme
 
-//     } 
-//     else {
-//         return -1;  // Instruction non reconnue
-//     }
+    } 
+    else {
+        return -1;  // Instruction non reconnue
+    }
 
-//     // maj valeur de l'IP dans le contexte
-//     hashmap_insert(cpu->context, "IP", (void *)IP);
+    // maj valeur de l'IP dans le contexte
+    hashmap_insert(cpu->context, "IP", (void *)IP);
 
-//     return 0;  // succès
-// }
+    return 0;  // succès
+}
 
-// int execute_instruction(CPU *cpu, Instruction *instr) {
-//     /* permet de résoudre les adresses des opérandes en fonction du type d’adressage,
-//      puis délègue l’exécution proprement dite à la fonction handle instruction
-//     */
-//     if (!cpu || !instr) {
-//         return 0; 
-//     }
+int execute_instruction(CPU *cpu, Instruction *instr) {
+    /* permet de résoudre les adresses des opérandes en fonction du type d’adressage,
+     puis délègue l’exécution proprement dite à la fonction handle instruction
+    */
+    if (!cpu || !instr) {
+        return 0; 
+    }
 
-//     // opérandes
-//     void *src = NULL;
-//     void *dest = NULL;
+    // opérandes
+    void *src = NULL;
+    void *dest = NULL;
 
-//     src = resolve_addressing(cpu, instr->operand1);
-//     dest = resolve_addressing(cpu, instr->operand2); 
+    src = resolve_addressing(cpu, instr->operand1);
+    dest = resolve_addressing(cpu, instr->operand2); 
 
-//     // exécution de l'instruction 
-//     return handle_instruction(cpu, instr, src, dest);
-// }
+    // exécution de l'instruction 
+    return handle_instruction(cpu, instr, src, dest);
+}
 
 // Instruction* fetch_next_instruction(CPU *cpu) {
 //     /*récupère l’instruction suivante dans le segment de codes et 
