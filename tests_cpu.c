@@ -71,8 +71,6 @@ int main() {
     // printf("Valeur 3 chargée : %d\n", *loaded_value3);  // Devrait afficher 128
 
     resolve_constants(PR);
-    // Affiche le segment de données DS     
-    print_data_segment(cpu);
 
     // Test de la fonction d'adressage immédiat
     int *val = immediate_addressing(cpu, "42");
@@ -82,14 +80,13 @@ int main() {
     int *reg_ind = register_indirect_addressing(cpu, "[AX]");
     int *mystere = resolve_addressing(cpu, "[9]");
 
-    handle_MOV(cpu, val, reg1);
     allocate_code_segment(cpu, PR->code_instructions, PR->code_count);
+    run_program(cpu);
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
     remove_segment(cpu->memory_handler, "DS");
     cpu_destroy(cpu);
     free_parser_PR(PR);
-    free(val);
     
     return 0;
 }

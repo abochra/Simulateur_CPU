@@ -108,7 +108,7 @@ void cpu_destroy(CPU *cpu){
 
     //Liberation de la table de hachage constant_pool
     if (cpu->constant_pool != NULL){
-        hashmap_destroy(cpu->constant_pool);
+        hashmap_destroy_alloc(cpu->constant_pool, free);
     }
 
     //Liberation du cpu
@@ -425,6 +425,10 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
         immédiat,par registre,direct,indirect par registre
     Dès qu’un mode correspond, il appelle la bonne fonction et renvoie le pointeur*/
 
+    if (!operand){
+        printf("Erreur : opérande NULL passé à resolve_addressing()\n");
+        return NULL;
+    }
     if (matches("^[0-9]+$", operand)) {
         // Adressage immédiat 
         return immediate_addressing(cpu, operand);
@@ -645,14 +649,14 @@ Gérer différentes instructions machine :
     // ensuite  on utilise que src car c l'adresse vers laquelle on veut sauter
     else if (strcmp(instr->mnemonic, "JMP") == 0) {
         // JMP address : change le flux d'exécution, IP <- address
-        *IP = *((int *)src);  
+        *IP = *((int *)dest);  
 
     } 
     else if (strcmp(instr->mnemonic, "JZ") == 0) {
         // JZ address : branchement conditionnel si ZF = 1, alors IP <- address
         int *zf = hashmap_get(cpu->context, "ZF");
         if (*zf == 1) {
-            *IP = *((int *)src);  
+            *IP = *((int *)dest);  
         }
 
     } 
@@ -660,7 +664,7 @@ Gérer différentes instructions machine :
         // JNZ address : branchement conditionnel si ZF = 0, alors IP <- address
         int *zf = hashmap_get(cpu->context, "ZF");
         if (*zf == 0) {
-            *IP = *((int *)src);  
+            *IP = *((int *)dest);  
         }
     } 
     else if (strcmp(instr->mnemonic, "HALT") == 0) {
@@ -691,9 +695,13 @@ int execute_instruction(CPU *cpu, Instruction *instr) {
     // opérandes
     void *src = NULL;
     void *dest = NULL;
-
-    src = resolve_addressing(cpu, instr->operand1);
-    dest = resolve_addressing(cpu, instr->operand2); 
+    
+    if (instr->operand1){
+        dest = resolve_addressing(cpu, instr->operand1);
+    }
+    if (instr->operand2){
+        src = resolve_addressing(cpu, instr->operand2);
+    }
 
     // exécution de l'instruction 
     return handle_instruction(cpu, instr, src, dest);
