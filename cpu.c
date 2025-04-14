@@ -54,8 +54,8 @@ CPU *cpu_init(int memory_size){
     
     create_segment(new_cpu->memory_handler, "SS", start, stack_size);
 
-    *sp = stack_size;
-    *bp = stack_size - 1;
+    *sp = start + stack_size - 1;  // SP pointe vers la dernière adresse valide de la pile
+    *bp = start;  // BP pointe vers le bas de la pile (adresse la plus basse)
 
     return new_cpu;
 }
@@ -429,28 +429,35 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
         printf("Erreur : opérande NULL passé à resolve_addressing()\n");
         return NULL;
     }
-    if (matches("^[0-9]+$", operand)) {
+    // Créer une copie de l'opérande pour le manipuler
+    char operand_copy[256];
+    strcpy(operand_copy, operand);
+    
+    // Appliquer le trim pour enlever les espaces
+    trim(operand_copy);
+
+    if (matches("^[0-9]+$", operand_copy)) {
         // Adressage immédiat 
-        return immediate_addressing(cpu, operand);
+        return immediate_addressing(cpu, operand_copy);
     }
 
-    if (matches("^[A-Z]{2}$", operand)) {
+    if (matches("^[A-Z]{2}$", operand_copy)) {
         // Adressage par registre 
-        return register_addressing(cpu, operand);
+        return register_addressing(cpu, operand_copy);
     }
 
-    if (matches("^\\[[0-9]+\\]$", operand)) {
+    if (matches("^\\[[0-9]+\\]$", operand_copy)) {
         // Adressage direct par mémoire 
-        return memory_direct_addressing(cpu, operand);
+        return memory_direct_addressing(cpu, operand_copy);
     }
 
-    if (matches("^\\[[A-Z]{2}\\]$", operand)) {
+    if (matches("^\\[[A-Z]{2}\\]$", operand_copy)) {
         // Adressage indirect par registre 
-        return register_indirect_addressing(cpu, operand);
+        return register_indirect_addressing(cpu, operand_copy);
     }
 
     // aucun ne correspond
-    printf("l'opérande '%s' ne correspond à aucun mode d'adressage\n", operand);
+    printf("l'opérande '%s' ne correspond à aucun mode d'adressage\n", operand_copy);
     return NULL;
 
 }
@@ -607,22 +614,20 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
 }   
 
 int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
-    /*généralise la fonction handle MOV en permettant d’exécuter une instruction
-dans le CPU en fonction de son mnémonique
-Gérer différentes instructions machine :
-    MOV, ADD, CMP, JMP, JZ, JNZ, HALT
-*/
-// MOV : récupérer la valeur de src, la mettre dans dest
-// ADD : dest = dest + src
-// CMP : calculer dst - src, puis : ZF = 1 si égalité, SF = 1 si résultat < 0
-// JMP : IP = address
-// JZ : si ZF == 1, alors sauter
-// HALT : IP = code_size
+    /* Généralise la fonction handle MOV en permettant d’exécuter une instruction dans le CPU en fonction de son mnémonique
+    Gérer différentes instructions machine :  MOV, ADD, CMP, JMP, JZ, JNZ, HALT
+
+    MOV : récupérer la valeur de src, la mettre dans dest
+    ADD : dest = dest + src
+    CMP : calculer dst - src, puis : ZF = 1 si égalité, SF = 1 si résultat < 0
+    JMP : IP = address
+    JZ : si ZF == 1, alors sauter
+    HALT : IP = code_size
+    */
     if (!cpu || !instr) {
         return -1;  
     }
 
-    // Récupérer les registres du CPU via le context
     int *IP = hashmap_get(cpu->context, "IP");  
 
     if (strcmp(instr->mnemonic, "MOV") == 0) {
@@ -673,8 +678,39 @@ Gérer différentes instructions machine :
         Segment *segment_code = (Segment*) hashmap_get(cpu->memory_handler->allocated, "CS");
         *IP = segment_code->start + segment_code->size;  // Fin de l'exécution du programme
 
-    } 
-    else {
+    }
+    else if (strcmp(instr->mnemonic, "PUSH") == 0) {
+        int *val = NULL;
+        if (dest) {     // Registre source car lorsqu'on va executer l'instruction avec execute_instruction le dest est le resolve_addressing de operand1
+            val = (int *)dest;   // Si l'adresse source est valide
+        } else {
+            val = (int *)hashmap_get(cpu->context, "AX");  // Sinon, on prend AX par défaut
+        }
+        if (!val || push_value(cpu, *val) == -1) {  // On vérifie si on a bien un pointeur vers la valeur
+            fprintf(stderr, "Erreur lors du PUSH\n");
+            return -1;
+        }
+    }
+    else if (strcmp(instr->mnemonic, "POP") == 0) {
+        int val;
+        if (pop_value(cpu, &val) == -1) {
+            fprintf(stderr, "Erreur lors du POP\n");
+            return -1;
+        } else {
+            int *reg = NULL;
+            if (dest) {
+                reg = (int *)dest;   // le registre a été spécifiée
+            } else {
+                reg = (int *)hashmap_get(cpu->context, "AX");   // Sinon, on écrit dans AX
+            }
+            if (reg) {
+                *reg = val;   // On stocke la valeur dans le registre cible
+            } else {
+                fprintf(stderr, "Erreur : registre destination introuvable pour POP\n");
+                return -1;
+            }
+        }
+    }else {
         return -1;  // Instruction non reconnue
     }
 
@@ -776,7 +812,7 @@ int run_program(CPU *cpu) {
             printf("Fin du programme\n");
             break;
         }
-        printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2);
+        printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2 ? instr->operand2 : NULL);
         execute_instruction(cpu, instr);
     }
 
@@ -791,68 +827,77 @@ int run_program(CPU *cpu) {
     return 0; 
 }
 
-// /*------------------------------------------------------------------------------------------------------------*/
+/*------------------------------------------------------------------------------------------------------------*/
 
-// int push_value(CPU *cpu, int value) {
-//     /* empiler un élément, retourne -1 en cas d'erreur */
-//     if (!cpu || !cpu->context || !cpu->memory_handler) {
-//         fprintf(stderr, "Erreur: CPU \n");
-//         return -1;
-//     }
+int push_value(CPU *cpu, int value) {
+    /* Empiler un élément, retourne -1 en cas d'erreur */
+    if (!cpu || !cpu->context || !cpu->memory_handler) {
+        fprintf(stderr, "Erreur: CPU \n");
+        return -1;
+    }
 
-//     // vérif que sp et segment ss existent 
-//     int *SP = (int *)hashmap_get(cpu->context, "SP");
-//     Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
-//     if (!SP || !stack_segment) {
-//         fprintf(stderr, "Erreur: Stack Pointer ou segment de pile introuvable.\n");
-//         return -1;
-//     }
+    // vérif que sp et segment ss existent 
+    int *SP = hashmap_get(cpu->context, "SP");
+    Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
+    if (!SP || !stack_segment) {
+        fprintf(stderr, "Erreur: Stack Pointer ou segment de pile introuvable.\n");
+        return -1;
+    }
 
-//     // vérifier si la pile est pleine (cad SP dépasse le bas du segment de pile)
-//     if (*SP < stack_segment->start) {
-//         fprintf(stderr, "Erreur: Stack Overflow : la pile est pleine \n");
-//         return -1;
-//     }
+    // vérifier si la pile est pleine (cad SP dépasse le bas du segment de pile)
+    if (*SP < stack_segment->start) {
+        fprintf(stderr, "Erreur: Stack Overflow : la pile est pleine \n");
+        return -1;
+    }
 
-//     // Stocker la valeur dans la pile
-//     *((int *)(*SP)) = value;
-//     // Décrémente SP (empilement)
-//     *SP -= sizeof(int); // (car valeur int emplacement mémoire en entier)
+    // Stocker la valeur dans la pile
+    int *val = malloc(sizeof(int));
+    *val = value;
 
-//     hashmap_insert(cpu->context, "SP", SP);
+    cpu->memory_handler->memory[*SP] = val;
 
-//     return 0;
-// }
+    // Décrémente SP (empilement)
+    *SP -= 1;   
+    hashmap_insert(cpu->context, "SP", SP);
 
-// int pop_value(CPU* cpu, int *dest) {
-//     /* dépile la pile , retourne -1 si erreur 
-//     dest sert a recevoir la val extraite de la pile 
-//     */
-//     if (!cpu || !cpu->context || !cpu->memory_handler || !dest) {
-//         fprintf(stderr, "Erreur: Paramètres invalides.\n");
-//         return -1;
-//     }
+    return 0;
+}
 
-//     // vérif que sp, bp et segment ss existent 
-//     int *SP = (int *)hashmap_get(cpu->context, "SP");
-//     int *BP = (int *)hashmap_get(cpu->context, "BP");
-//     Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
-//     if (!SP || !BP || !stack_segment) {
-//         fprintf(stderr, "Erreur: Stack Pointer, Base Pointer ou segment de pile n'existent pas \n");
-//         return -1;
-//     }
+int pop_value(CPU* cpu, int *dest) {
+    /* dépile la pile , retourne -1 si erreur 
+    dest sert a recevoir la val extraite de la pile 
+    */
+    if (!cpu || !cpu->context || !cpu->memory_handler || !dest) {
+        fprintf(stderr, "Erreur: Paramètres invalides.\n");
+        return -1;
+    }
 
-//     //  si la pile est vide (Stack Underflow)
-//     if (*SP >= *BP - sizeof(int)) {
-//         fprintf(stderr, "Erreur: Stack Underflow : la pile est vide \n");
-//         return -1;
-//     }
+    // vérif que sp, bp et segment ss existent 
+    int *SP = hashmap_get(cpu->context, "SP");
+    int *BP = hashmap_get(cpu->context, "BP");
+    Segment *stack_segment = (Segment *)hashmap_get(cpu->memory_handler->allocated, "SS");
+    if (!SP || !BP || !stack_segment) {
+        fprintf(stderr, "Erreur: Stack Pointer, Base Pointer ou segment de pile n'existent pas \n");
+        return -1;
+    }
 
-//     // Déplacer SP vers l'adresse de l'élément au sommet de la pile
-//     *SP += sizeof(int);
-//     *dest = *((int *)(*SP)); // ce qu'on a enleve
+    //  si la pile est vide (Stack Underflow)
+    if (*SP >= (stack_segment->start + stack_segment->size - 1)) {
+        fprintf(stderr, "Erreur: Stack Underflow : la pile est vide \n");
+        return -1;
+    }
 
-//     hashmap_insert(cpu->context, "SP", SP);
+    // Déplacer SP vers l'adresse de l'élément au sommet de la pile
+    *SP += 1;
+    int *val = cpu->memory_handler->memory[*SP];
+    if (!val){
+        fprintf(stderr, "Erreur: valeur à dépiler introuvable (val est NULL).\n");
+        return -1;
+    }
+    *dest = *val;  //ce qu'on a enlevé
+    free(val);
+    cpu->memory_handler->memory[*SP] = NULL;
+    hashmap_insert(cpu->context, "SP", SP);
 
-//     return 0;
-// }
+    return 0;
+}

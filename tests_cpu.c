@@ -79,7 +79,8 @@ int main() {
     int *val_d = memory_direct_addressing(cpu, "[2]");
     int *reg_ind = register_indirect_addressing(cpu, "[AX]");
     int *mystere = resolve_addressing(cpu, "[9]");
-
+    push_value(cpu, 42);
+    pop_value(cpu, reg2);
     allocate_code_segment(cpu, PR->code_instructions, PR->code_count);
     run_program(cpu);
     // Libération des ressources
