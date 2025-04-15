@@ -28,6 +28,7 @@ CPU *cpu_init(int memory_size){
     int *sf = (int *)malloc(sizeof(int));
     int *sp = (int *)malloc(sizeof(int));
     int *bp = (int *)malloc(sizeof(int));
+    int *es = (int *)malloc(sizeof(int));
     *ax = 0;
     *bx = 0;
     *cx = 0;
@@ -37,6 +38,7 @@ CPU *cpu_init(int memory_size){
     *sf = 0;
     *sp = 0;
     *bp = 0;
+    *es = - 1;
     hashmap_insert(new_cpu->context, "AX", ax);
     hashmap_insert(new_cpu->context, "BX", bx);
     hashmap_insert(new_cpu->context, "CX", cx);
@@ -46,6 +48,7 @@ CPU *cpu_init(int memory_size){
     hashmap_insert(new_cpu->context, "SF", sf);
     hashmap_insert(new_cpu->context, "SP", sp);
     hashmap_insert(new_cpu->context, "BP", bp);
+    hashmap_insert(new_cpu->context, "ES", es);
 
     new_cpu->constant_pool = hashmap_create();
 
@@ -455,6 +458,10 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
         // Adressage indirect par registre 
         return register_indirect_addressing(cpu, operand_copy);
     }
+    if (matches("^\\[[A-Z]{2}:[A-Z]{2}\\]$", operand_copy)){
+        // Adressage avec préfixe de segment explicite
+        return segment_override_addressing(cpu, operand_copy);
+    }
 
     // aucun ne correspond
     printf("l'opérande '%s' ne correspond à aucun mode d'adressage\n", operand_copy);
@@ -710,6 +717,12 @@ int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
                 return -1;
             }
         }
+    }
+    else if (strcmp(instr->mnemonic, "ALLOC") == 0){
+        return alloc_es_segment(cpu);
+    }
+    else if (strcmp(instr->mnemonic, "FREE") == 0){
+        return free_es_segment(cpu);
     }else {
         return -1;  // Instruction non reconnue
     }
@@ -904,7 +917,58 @@ int pop_value(CPU* cpu, int *dest) {
 
 /*------------------------------------------------------------------------------------------------------------*/
 
-void *segment_override_addressing(CPU *cpu, const char *operand);
+void *segment_override_addressing(CPU *cpu, const char *operand){
+    // Vérification que l'opérande correspond à l'adressage avec préfixe de segment explicite
+    int verif = matches("^\\[[A-Z]{2}:[A-Z]{2}\\]$", operand);
+
+    if (!verif){  // Si elle ne correspond pas 
+        printf("L'opérande %s ne correspond pas au mode de l'adressage avec préfixe de segment explicite\n", operand);
+        return NULL;
+    }else{
+        // Copie de l'operand pour le manipuler
+        char operand_copy[20];
+        strncpy(operand_copy, operand, sizeof(operand_copy));
+        operand_copy[sizeof(operand_copy) - 1] = '\0';
+
+        // Enlève les crochets
+        char *inside = operand_copy + 1;
+        inside[strlen(inside) - 1] = '\0';
+
+        // Split à ":"
+        char *segment_name = strtok(inside, ":");
+        char *registre_name = strtok(NULL, ":");
+
+        if (!segment_name || !registre_name) {
+            printf("Erreur de format dans l'opérande segmentée.\n");
+            return NULL;
+        }
+
+        // Récupérer le segment dans la table de hachage des segments alloués
+        Segment *seg = hashmap_get(cpu->memory_handler->allocated, segment_name);
+        if (!seg) {
+            printf("Segment %s non trouvé.\n", segment_name);
+            return NULL;
+        }
+
+        // Récupérer la valeur du registre dans le cpu->context
+        int *valeur = hashmap_get(cpu->context, registre_name);
+        if (!valeur) {
+            printf("Registre %s non trouvé dans le contexte CPU.\n", registre_name);
+            return NULL;
+        }
+        int addresse = seg->start + *valeur;
+
+        // Vérifie que l'adresse est dans les limites de la mémoire
+        if (addresse < seg->start || addresse >= seg->start + seg->size) {
+            printf("Dépassement de segment : %s[%s] -> adresse %d hors limites.\n", segment_name, registre_name, addresse);
+            return NULL;
+        }
+
+        // Accès à la mémoire globale via l'adresse calculée
+        return cpu->memory_handler->memory[addresse];
+    }
+}
+
 
 int find_free_address_strategy(MemoryHandler *handler, int size, int strategy);
 
