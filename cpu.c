@@ -935,8 +935,8 @@ void *segment_override_addressing(CPU *cpu, const char *operand){
         inside[strlen(inside) - 1] = '\0';
 
         // Split à ":"
-        char *segment_name = strtok(inside, ":");
-        char *registre_name = strtok(NULL, ":");
+        char *segment_name = strtok(inside, ":");   // Récupération du segment 
+        char *registre_name = strtok(NULL, ":");    // Récupération du registre
 
         if (!segment_name || !registre_name) {
             printf("Erreur de format dans l'opérande segmentée.\n");
@@ -970,7 +970,51 @@ void *segment_override_addressing(CPU *cpu, const char *operand){
 }
 
 
-int find_free_address_strategy(MemoryHandler *handler, int size, int strategy);
+int find_free_address_strategy(MemoryHandler *handler, int size, int strategy){
+    /* Permet de trouver le segment libre à utiliser selon la stratégie spécifiée (0, 1 ou 2).
+    La fonction parcourt la liste des segments libres, applique la stratégie spécifiée, et retourne l’adresse de début du bloc à allouer 
+    */
+    if (!handler || size <= 0){
+        printf("Erreur : le handler est vide\n");
+        return -1;
+    }
+    Segment *current = handler->free_list;
+    Segment *selected = NULL;
+
+    if (strategy == 0){        // First Fit : Premier segment assez grand
+        return find_first_free_address(handler, size);
+    }
+    else if (strategy == 1){   // Best Fit : Segment avec la taille la plus proche de size
+        int best_surplus = -1; 
+        while (current) {
+            if (current->size >= size) {
+                int surplus = current->size - size;    // On calcule à chaque fois la différence entre la taille du segment de free_list et notre size de segment qu'on veut allouer
+                if (selected == NULL || surplus < best_surplus) {    // S'il est inférieur à notre best_surplus, alors on le garde
+                    selected = current;
+                    best_surplus = surplus;
+                }
+            }
+            current = current->next;
+        }
+        if (selected) return selected->start;
+    }
+    else if (strategy == 2){   // Worst Fit : Le segment avec le plus grand espace mémoire libre
+        int max_size = -1;
+        while (current) {      // On parcourt la free_list pour déterminer quel est le segment avec la plus grande taille
+            if (current->size >= size && current->size > max_size) {   
+                max_size = current->size;
+                selected = current;
+            }
+            current = current->next;
+        }
+        if (selected) return selected->start;
+    }
+    else{
+        printf("Strategy %d n'existe pas\n", strategy);
+        return -1;
+    }
+    return -1;
+}
 
 int alloc_es_segment(CPU *cpu);
 
