@@ -969,7 +969,6 @@ void *segment_override_addressing(CPU *cpu, const char *operand){
     }
 }
 
-
 int find_free_address_strategy(MemoryHandler *handler, int size, int strategy){
     /* Permet de trouver le segment libre à utiliser selon la stratégie spécifiée (0, 1 ou 2).
     La fonction parcourt la liste des segments libres, applique la stratégie spécifiée, et retourne l’adresse de début du bloc à allouer 
@@ -1016,6 +1015,89 @@ int find_free_address_strategy(MemoryHandler *handler, int size, int strategy){
     return -1;
 }
 
-int alloc_es_segment(CPU *cpu);
+int alloc_es_segment(CPU *cpu){
+    /* Alloue dynamiquement un segment ES avec différentes contraintes
+    */
+   if (!cpu){
+        fprintf(stderr, "Erreur: CPU \n");
+        return -1;
+    }
 
-int free_es_segment(CPU *cpu);
+   // Récupération des registres nécessaires à l'allocation de l'extra segment
+   int *ax = hashmap_get(cpu->context, "AX");
+   int *bx = hashmap_get(cpu->context, "BX");
+   int *zf = hashmap_get(cpu->context, "ZF");
+   int *es = hashmap_get(cpu->context, "ES");
+
+   if (!ax || !bx || !es || !zf) return -1;    // Les registres n'ont pas été initialisés correctement
+
+   int size = *ax;
+   int strategy = *bx;
+   int address = find_free_address_strategy(cpu->memory_handler, size, strategy);
+   if (address == -1){    // Echec de la recherche d'un segment libre 
+        *zf = 1;          // Echec de l'allocation du segment ES
+        return *zf;
+    }
+
+    if (!create_segment(cpu->memory_handler, "ES", address, size)){
+        printf("Echec de la création du segment ES qui commence à %d et a une taille de %d\n", address, size);
+        *zf = 1;          // Echec de l'allocation du segment ES
+        return *zf;
+    }
+
+    // Initialiser les valeurs de ce segment à zéro
+    for (int i = 0; i < size; i++) {
+        cpu->memory_handler->memory[address + i] = calloc(1, sizeof(int));    // Alloue et met à zéro les espaces mémoires correspondant à l'extra segment
+    }
+
+    // Enregistrer l’adresse de base de l’extra segment dans le registre ES.
+    *es = address;
+    hashmap_insert(cpu->context, "ES", es);
+
+    *zf = 0; // Allocation réussie
+
+    return *zf;
+}
+
+int free_es_segment(CPU *cpu){
+    /* Libérer le segment ES avec différentes contraintes
+    */
+    if (!cpu || !cpu->memory_handler || !cpu->context) {
+        printf("Erreur : CPU, memory handler ou context invalide.\n");
+        return -1;
+    }
+
+    // Récupérer le registre ES
+    int *es = hashmap_get(cpu->context, "ES");
+    if (!es || *es == -1) {
+        printf("Aucun segment ES à libérer (valeur = -1).\n");
+        return -1;
+    }
+
+    int address = *es;
+    MemoryHandler *handler = cpu->memory_handler;
+
+    // Récupérer le segment associé dans la table de hachage des segments alloués
+    Segment *segment = hashmap_get(handler->allocated, "ES");
+    if (!segment) {
+        printf("Segment ES non trouvé dans la table des segments alloués.\n");
+        return -1;
+    }
+
+    // Libérer chaque valeur allouée dans le segment
+    for (int i = 0; i < segment->size; i++) {
+        int indice = address + i;
+        if (handler->memory[indice]) {
+            free(handler->memory[indice]);
+            handler->memory[indice] = NULL;
+        }
+    }
+
+    // Supprimer le segment de la table de hachage des segments alloués
+    remove_segment(handler, "ES");
+
+    // Réinitialiser le registre ES à -1
+    *es = -1;
+
+    return 0;
+}
