@@ -69,18 +69,16 @@ int main() {
     // printf("Valeur 1 chargée : %d\n", *loaded_value1);  // Devrait afficher 42
     // printf("Valeur 2 chargée : %d\n", *loaded_value2);  // Devrait afficher 84
     // printf("Valeur 3 chargée : %d\n", *loaded_value3);  // Devrait afficher 128
-
+    
     resolve_constants(PR);
-
     // Test de la fonction d'adressage immédiat
-    int *val = immediate_addressing(cpu, "42");
-    int *reg1 = register_addressing(cpu, "CX");
-    int *reg2 = register_addressing(cpu, "IP");
-    int *val_d = memory_direct_addressing(cpu, "[2]");
-    int *reg_ind = register_indirect_addressing(cpu, "[AX]");
-    int *mystere = resolve_addressing(cpu, "[9]");
-    push_value(cpu, 42);
-    pop_value(cpu, reg2);
+    // int *val = immediate_addressing(cpu, "42");
+    // int *reg1 = register_addressing(cpu, "CX");
+    // int *reg2 = register_addressing(cpu, "IP");
+    // int *val_d = memory_direct_addressing(cpu, "[2]");
+    // int *reg_ind = register_indirect_addressing(cpu, "[AX]");
+    // int *mystere = resolve_addressing(cpu, "[9]");
+
     allocate_code_segment(cpu, PR->code_instructions, PR->code_count);
     run_program(cpu);
     // Libération des ressources

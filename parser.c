@@ -64,7 +64,10 @@ Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code
 
         //On stocke chaque élément dans la variable qui lui correspond avec la fonction strtok qui cherche les délimiteurs qu'on lui met en paramètre (ici " " et ",")
         mnemonic = strdup(strtok(NULL, " "));
-        operand1 = strdup(strtok(NULL, ","));
+        operand1 = strtok(NULL, ",");
+        if (operand1 && strcmp(operand1, "") != 0){   //Si operand1 existe bien, on alloue de la mémoire pour le stocker, sinon operand1 sera égal à NULL
+            operand1 = strdup(operand1);
+        }
         operand2 = strtok(NULL, ",");
         if (operand2 && strcmp(operand2, "") != 0){   //Si operand2 existe bien, on alloue de la mémoire pour le stocker, sinon operand2 sera égal à NULL
             operand2 = strdup(operand2);

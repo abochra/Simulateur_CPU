@@ -3,7 +3,9 @@ x DW 42
 arr DB 20,21,22,23
 y DB 10
 .CODE
-start: MOV AX,x
+start : ALLOC
+MOV AX,x
+MOV [ES:AX],10
 PUSH AX
 POP BX
 PUSH CX

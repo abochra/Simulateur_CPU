@@ -19,6 +19,8 @@ CPU *cpu_init(int memory_size){
         free(new_cpu);
         return NULL;
     }
+
+    // Allocation des valeurs des registres
     int *ax = (int *)malloc(sizeof(int));
     int *bx = (int *)malloc(sizeof(int));
     int *cx = (int *)malloc(sizeof(int));
@@ -29,6 +31,8 @@ CPU *cpu_init(int memory_size){
     int *sp = (int *)malloc(sizeof(int));
     int *bp = (int *)malloc(sizeof(int));
     int *es = (int *)malloc(sizeof(int));
+
+    // Initialisation des valeurs des registres
     *ax = 0;
     *bx = 0;
     *cx = 0;
@@ -39,6 +43,8 @@ CPU *cpu_init(int memory_size){
     *sp = 0;
     *bp = 0;
     *es = - 1;
+
+    // Insertion des valeurs des registres 
     hashmap_insert(new_cpu->context, "AX", ax);
     hashmap_insert(new_cpu->context, "BX", bx);
     hashmap_insert(new_cpu->context, "CX", cx);
@@ -438,7 +444,7 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
     
     // Appliquer le trim pour enlever les espaces
     trim(operand_copy);
-
+    printf("OPERAND_COPY : %s\n", operand_copy);
     if (matches("^[0-9]+$", operand_copy)) {
         // Adressage immédiat 
         return immediate_addressing(cpu, operand_copy);
@@ -453,15 +459,15 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
         // Adressage direct par mémoire 
         return memory_direct_addressing(cpu, operand_copy);
     }
-
-    if (matches("^\\[[A-Z]{2}\\]$", operand_copy)) {
-        // Adressage indirect par registre 
-        return register_indirect_addressing(cpu, operand_copy);
-    }
     if (matches("^\\[[A-Z]{2}:[A-Z]{2}\\]$", operand_copy)){
         // Adressage avec préfixe de segment explicite
         return segment_override_addressing(cpu, operand_copy);
     }
+    if (matches("^\\[[A-Z]{2}\\]$", operand_copy)) {
+        // Adressage indirect par registre 
+        return register_indirect_addressing(cpu, operand_copy);
+    }
+    
 
     // aucun ne correspond
     printf("l'opérande '%s' ne correspond à aucun mode d'adressage\n", operand_copy);
@@ -825,7 +831,10 @@ int run_program(CPU *cpu) {
             printf("Fin du programme\n");
             break;
         }
-        printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, instr->operand1, instr->operand2 ? instr->operand2 : NULL);
+        // Si l'opérande est NULL, on remplace par "(vide)"
+        const char *op1 = instr->operand1 ? instr->operand1 : "(vide)";
+        const char *op2 = instr->operand2 ? instr->operand2 : "(vide)";
+        printf("Exécution de l'instruction : %s %s, %s\n",instr->mnemonic, op1, op2);
         execute_instruction(cpu, instr);
     }
 
@@ -936,7 +945,9 @@ void *segment_override_addressing(CPU *cpu, const char *operand){
 
         // Split à ":"
         char *segment_name = strtok(inside, ":");   // Récupération du segment 
+        printf("SEG : %s", segment_name);
         char *registre_name = strtok(NULL, ":");    // Récupération du registre
+        printf("REGISTRE : %s", registre_name);
 
         if (!segment_name || !registre_name) {
             printf("Erreur de format dans l'opérande segmentée.\n");
