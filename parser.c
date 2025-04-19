@@ -57,7 +57,7 @@ Instruction *parse_code_instruction(const char *ligne, HashMap *labels, int code
     char* operand1 = NULL;
     char* operand2 = NULL; // facultative 
 
-    if(strchr(tmp, ':') != NULL){  //Cherche si on retrouve un ":" dans la ligne : donc on a un label
+    if(strchr(tmp, ':') != NULL && strchr(tmp, '[') == NULL && strchr(tmp, ']') == NULL){  //Cherche si on retrouve un ":" dans la ligne et PAS de [] : c'est un label  car sinon on se tromperait avec les adressage avec préfixe de segment explicite
         char *label = strtok(tmp, ":");  //Recupere le label et le stocke dans la variable label
         int ins = hashmap_insert(labels, label, (void *)(long)code_count); // on ajoute cette etiquette a labels
         if (ins == 0) printf("Non inserée: table pleine\n"); //Erreur d'insertion

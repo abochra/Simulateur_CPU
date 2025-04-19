@@ -444,7 +444,7 @@ void *resolve_addressing(CPU *cpu, const char *operand) {
     
     // Appliquer le trim pour enlever les espaces
     trim(operand_copy);
-    printf("OPERAND_COPY : %s\n", operand_copy);
+    
     if (matches("^[0-9]+$", operand_copy)) {
         // Adressage immédiat 
         return immediate_addressing(cpu, operand_copy);
@@ -793,7 +793,7 @@ Instruction* fetch_next_instruction(CPU *cpu) {
 
     // charger l’instruction depuis la mémoire 
     Instruction *instr_suiv = (Instruction *)(cpu->memory_handler->memory[code_segment->start + *ip]); // adresse de l'instr suivante 
-    printf("FETCH NEXT INSTR MNEMONIC : %s, OP1: %s, OP2: %s\n", instr_suiv->mnemonic, instr_suiv->operand1, instr_suiv->operand2);
+    
     // incrémenter le registre IP
     *ip += 1; // pointer vers instr suiv
 
@@ -947,9 +947,9 @@ void *segment_override_addressing(CPU *cpu, const char *operand){
 
         // Split à ":"
         char *segment_name = strtok(inside, ":");   // Récupération du segment 
-        printf("SEG : %s", segment_name);
+        printf("SEG : %s\n", segment_name);
         char *registre_name = strtok(NULL, ":");    // Récupération du registre
-        printf("REGISTRE : %s", registre_name);
+        printf("REGISTRE : %s\n", registre_name);
 
         if (!segment_name || !registre_name) {
             printf("Erreur de format dans l'opérande segmentée.\n");
