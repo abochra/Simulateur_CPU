@@ -7,8 +7,7 @@ start : ALLOC
 MOV AX,x
 MOV [ES:AX],10
 PUSH AX
-POP BX
-PUSH CX
+POP CX
 loop: ADD AX,y
 JMP loop
 

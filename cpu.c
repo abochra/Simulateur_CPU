@@ -408,7 +408,7 @@ CPU* setup_test_environment(){
     int *dx = (int *)hashmap_get(cpu->context, "DX");
 
     *ax = 3;
-    *bx = 6;
+    *bx = 0;
     *cx = 100;
     *dx = 0;
 
@@ -610,7 +610,7 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
         // Alloue et copie proprement chaque instruction
         Instruction *copy = malloc(sizeof(Instruction));
         if (!copy) continue;
-
+        
         copy->mnemonic = strdup(code_instructions[i]->mnemonic);
         copy->operand1 = code_instructions[i]->operand1 ? strdup(code_instructions[i]->operand1) : NULL;
         copy->operand2 = code_instructions[i]->operand2 ? strdup(code_instructions[i]->operand2) : NULL;
@@ -641,7 +641,8 @@ int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
         return -1;  
     }
 
-    int *IP = hashmap_get(cpu->context, "IP");  
+    int *IP = hashmap_get(cpu->context, "IP"); 
+    char *mnemo = trim(instr->mnemonic); 
 
     if (strcmp(instr->mnemonic, "MOV") == 0) {
         // MOV dst, src : transfert de src vers dst
@@ -724,12 +725,13 @@ int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
             }
         }
     }
-    else if (strcmp(instr->mnemonic, "ALLOC") == 0){
+    else if (strcmp(mnemo, "ALLOC") == 0){
         return alloc_es_segment(cpu);
     }
-    else if (strcmp(instr->mnemonic, "FREE") == 0){
+    else if (strcmp(mnemo, "FREE") == 0){
         return free_es_segment(cpu);
     }else {
+        printf("Handle_instruction : Instruction non reconnue\n");
         return -1;  // Instruction non reconnue
     }
 
@@ -791,7 +793,7 @@ Instruction* fetch_next_instruction(CPU *cpu) {
 
     // charger l’instruction depuis la mémoire 
     Instruction *instr_suiv = (Instruction *)(cpu->memory_handler->memory[code_segment->start + *ip]); // adresse de l'instr suivante 
-
+    printf("FETCH NEXT INSTR MNEMONIC : %s, OP1: %s, OP2: %s\n", instr_suiv->mnemonic, instr_suiv->operand1, instr_suiv->operand2);
     // incrémenter le registre IP
     *ip += 1; // pointer vers instr suiv
 
@@ -1066,7 +1068,7 @@ int alloc_es_segment(CPU *cpu){
     hashmap_insert(cpu->context, "ES", es);
 
     *zf = 0; // Allocation réussie
-
+    printf("Allocation de l'extra segment réussi\n");
     return *zf;
 }
 
