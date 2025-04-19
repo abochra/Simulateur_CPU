@@ -10,5 +10,4 @@ nous concentrant sur un ensemble r´eduit de registres et de modes d’adressage
 ## Exercice 2 : Gestion dynamique de la mémoire 
 
 ## A faire :
-- Tester fonctions exercice 8
 - Ecrire compte-rendu

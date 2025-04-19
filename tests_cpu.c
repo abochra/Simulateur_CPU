@@ -81,6 +81,7 @@ int main() {
 
     allocate_code_segment(cpu, PR->code_instructions, PR->code_count);
     run_program(cpu);
+    
     // Libération des ressources
     remove_segment(cpu->memory_handler, "code");
     remove_segment(cpu->memory_handler, "DS");

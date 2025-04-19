@@ -8,6 +8,7 @@ MOV AX,x
 MOV [ES:AX],10
 PUSH AX
 POP CX
+FREE
 loop: ADD AX,y
 JMP loop
 
