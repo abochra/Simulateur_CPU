@@ -4,11 +4,13 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+// Une entrée de la table de hachage
 typedef struct hashentry {
     char * key;
     void * value;
 } HashEntry;
 
+// Table de hachage 
 typedef struct hashmap {
     int size;
     HashEntry * table;
@@ -29,4 +31,5 @@ void hashmap_destroy(HashMap *map);
 void hashmap_destroy_alloc(HashMap *map, void (*free_val)(void *));
 
 void print_hashmap(HashMap *map);
+
 #endif

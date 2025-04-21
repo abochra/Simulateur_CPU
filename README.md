@@ -1,12 +1,27 @@
 # Projet_LU2IN006
 
+--compte rendu à mettre au propre en pdf à la fin--
+
 # Projet : Réalisation d'un simulateur de CPU
+
 Nous allons implémenter une version simplifiée de ce fonctionnement en langage C, en nous concentrant sur un ensemble réduit de registres et de modes d’adressage, tout en conservant les principes fondamentaux du traitement des instructions et de la gestion de la mémoire.
 
+Ce projet a pour objectif de modéliser et implémenter un simulateur de processeur, en reproduisant les principaux mécanismes de fonctionnement d’un CPU réel, de manière simplifiée.
 
-- - 
-le mettre en pdf à la fin 
-- - 
+Le processeur (CPU, pour Central Processing Unit) est le cœur de tout système informatique. Il exécute les instructions d’un programme, coordonne l'accès à la mémoire, effectue les calculs et gère le déroulement du programme via un cycle bien défini : fetch(récupération)→ decode → execute.
+
+Éléments principaux simulés :
+    Les registres : zones de stockage internes pour les données temporaires (ex. : AX, BX, CX, DX, IP, SP, FLAGS).
+    L’unité de contrôle : gère la récupération, le décodage et l'exécution des instructions.
+    L’unité arithmétique et logique (ALU) : effectue les opérations mathématiques et logiques.
+    L’accès à la mémoire : lecture/écriture de données en RAM avec des stratégies d’adressage simples.
+
+Notre objectif est de programmer une version simplifiée d’un CPU en langage C, en programmant les mécanismes essentiels :
+    un ensemble réduit de registres,
+    des instructions élémentaires (MOV, ADD, PUSH, POP...),
+    la gestion de la mémoire (code, données, pile, extra segment),
+    le traitement des instructions avec différents modes d’adressage.
+
 
 ## Description 
 
