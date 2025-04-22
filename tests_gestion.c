@@ -33,6 +33,7 @@ int main() {
         free(list_a_liberer);
         list_a_liberer = tmp;
     }
+    free(nv_mem->memory);
     free(nv_mem);
     return 0;
 }
